@@ -1,0 +1,35 @@
+# Deployment Netlify + Render
+
+Netlify menyajikan halaman statis, sedangkan Render menjalankan Express API dan mengakses PostgreSQL. Aturan proxy Netlify menjaga API dan cookie login tetap berada pada domain Netlify.
+
+## 1. Deploy backend ke Render
+
+1. Buat PostgreSQL di Render.
+2. Buat **Web Service** dari repositori GitHub yang sama. Atur Root Directory ke folder yang berisi `package.json` jika proyek bukan di root repositori.
+3. Gunakan Build Command `npm ci` dan Start Command `npm start`.
+4. Atur environment variables pada Web Service:
+   - `NODE_ENV` = `production`
+   - `DATABASE_URL` = Internal Database URL dari PostgreSQL Render
+   - `SESSION_SECRET` = nilai acak rahasia minimal 32 karakter
+5. Atur health check path ke `/api/health`, jika tersedia.
+6. Inisialisasi tabel dengan `database.sql` pada database Render. Jalankan file memakai `psql` yang terhubung ke database tujuan.
+
+Simpan URL HTTPS Web Service Render, misalnya `https://nama-service.onrender.com`.
+
+## 2. Buat akun mentor awal
+
+Database baru tidak otomatis berisi akun demo atau akun mentor. Setelah schema database dibuat, jalankan perintah `npm run create:mentor` pada environment yang terhubung ke database Render, dengan environment variables berikut:
+
+- `INITIAL_MENTOR_USERNAME`
+- `INITIAL_MENTOR_NAME`
+- `INITIAL_MENTOR_PASSWORD` (minimal 6 karakter)
+
+Hapus ketiga environment variables tersebut setelah akun berhasil dibuat. Masuk sebagai mentor untuk membuat akun petani dan mengisi pertanyaan kuis. Jika punya data PostgreSQL lokal yang harus dipertahankan, migrasikan data tersebut ke database Render.
+
+## 3. Deploy frontend ke Netlify
+
+1. Atur Base directory Netlify ke folder yang berisi `netlify.toml` dan `package.json`.
+2. Atur environment variable Netlify `RENDER_API_URL` ke URL dasar Web Service Render, tanpa `/api` atau slash di akhir, contohnya `https://nama-service.onrender.com`.
+3. Deploy ulang. `netlify.toml` menjalankan build statis dan membuat proxy `/api/*` menuju backend Render.
+
+File build statis hanya berisi halaman HTML, CSS, JavaScript, dan aset frontend; source backend serta file database tidak dipublikasikan.

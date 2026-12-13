@@ -11,6 +11,9 @@ const PORT = Number(process.env.PORT || 3000);
 const SESSION_COOKIE = 'greenhouse_lms_session';
 const SESSION_DURATION_SECONDS = 8 * 60 * 60;
 const configuredSecret = process.env.SESSION_SECRET || '';
+if (process.env.NODE_ENV === 'production' && configuredSecret.length < 32) {
+    throw new Error('SESSION_SECRET wajib diatur minimal 32 karakter saat NODE_ENV=production.');
+}
 const sessionSecret = configuredSecret.length >= 32
     ? configuredSecret
     : crypto.randomBytes(32).toString('hex');
@@ -701,7 +704,7 @@ app.use((error, req, res, next) => {
     if ((error.code && (error.code.startsWith('08') || error.code === '28P01' || error.code === '3D000')) ||
         error.code === 'ECONNREFUSED') {
         console.error('PostgreSQL connection error:', error.message);
-        return res.status(503).json({ error: 'Database PostgreSQL tidak dapat dijangkau. Periksa konfigurasi DB di .env.' });
+        return res.status(503).json({ error: 'Database PostgreSQL tidak dapat dijangkau. Periksa environment variables database.' });
     }
     const status = Number.isInteger(error.status) ? error.status : 500;
     if (status >= 500) console.error('Server error:', error.message);

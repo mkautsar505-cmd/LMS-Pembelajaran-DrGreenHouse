@@ -119,6 +119,9 @@ const ENGLISH_TRANSLATIONS = {
     'Masuk': 'Sign in',
     'Nama pengguna atau kata sandi tidak sesuai.': 'The username or password is incorrect.',
     'Akun demo': 'Demo Accounts',
+    'Informasi akun': 'Account Information',
+    'Gunakan akun produksi yang sudah dibuat oleh mentor. Akun demo hanya tersedia di prototipe lokal.':
+        'Use a production account created by a mentor. Demo accounts are only available in the local prototype.',
     'Petani:': 'Farmers:',
     'Mentor:': 'Mentor:',
     'Akun demo khusus prototipe lokal.': 'Demo accounts are for the local prototype only.',

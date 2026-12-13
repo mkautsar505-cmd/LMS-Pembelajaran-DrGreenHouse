@@ -9,7 +9,17 @@
             headers,
             credentials: 'same-origin'
         });
-        const data = response.status === 204 ? null : await response.json();
+        const responseText = response.status === 204 ? '' : await response.text();
+        let data = null;
+        if (responseText) {
+            try {
+                data = JSON.parse(responseText);
+            } catch (error) {
+                throw new Error(
+                    `Respons server bukan JSON (HTTP ${response.status}). Periksa koneksi backend dan konfigurasi Netlify.`
+                );
+            }
+        }
         if (!response.ok) {
             throw new Error(data && data.error ? data.error : `Request failed (${response.status}).`);
         }

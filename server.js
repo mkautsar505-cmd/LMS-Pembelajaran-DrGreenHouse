@@ -8,11 +8,12 @@ const pool = require('./server/db');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_COOKIE = 'greenhouse_lms_session';
 const SESSION_DURATION_SECONDS = 8 * 60 * 60;
 const configuredSecret = process.env.SESSION_SECRET || '';
-if (process.env.NODE_ENV === 'production' && configuredSecret.length < 32) {
-    throw new Error('SESSION_SECRET wajib diatur minimal 32 karakter saat NODE_ENV=production.');
+if ((process.env.NODE_ENV === 'production' || process.env.VERCEL) && configuredSecret.length < 32) {
+    throw new Error('SESSION_SECRET wajib diatur minimal 32 karakter untuk deployment production/Vercel.');
 }
 const sessionSecret = configuredSecret.length >= 32
     ? configuredSecret
@@ -28,7 +29,40 @@ const PUBLIC_PAGES = new Set([
 ]);
 
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+    });
+    next();
+});
 app.use(express.json({ limit: '100kb' }));
+app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
+
+    const requestOrigin = req.get('origin');
+    const requestHost = req.get('host');
+    if (!requestOrigin || !requestHost) {
+        return res.status(403).json({ error: 'Permintaan lintas situs tidak diizinkan.' });
+    }
+
+    let origin;
+    try {
+        origin = new URL(requestOrigin);
+    } catch (error) {
+        return res.status(403).json({ error: 'Permintaan lintas situs tidak diizinkan.' });
+    }
+
+    const secureDeployment = process.env.VERCEL || process.env.NODE_ENV === 'production';
+    const expectedProtocol = secureDeployment ? 'https:' : `${req.protocol}:`;
+    if (origin.protocol !== expectedProtocol || origin.host.toLowerCase() !== requestHost.toLowerCase()) {
+        return res.status(403).json({ error: 'Permintaan lintas situs tidak diizinkan.' });
+    }
+    next();
+});
 
 function httpError(status, message) {
     const error = new Error(message);
@@ -62,7 +96,12 @@ function signSession(userId) {
 function readCookie(req, name) {
     const cookieHeader = req.headers.cookie || '';
     const item = cookieHeader.split(';').map(value => value.trim()).find(value => value.startsWith(`${name}=`));
-    return item ? decodeURIComponent(item.slice(name.length + 1)) : null;
+    if (!item) return null;
+    try {
+        return decodeURIComponent(item.slice(name.length + 1));
+    } catch (error) {
+        return null;
+    }
 }
 
 function verifySession(token) {
@@ -200,13 +239,14 @@ async function getQuizSet(setKey) {
     return result.rows[0];
 }
 
-function toQuestion(row) {
-    return {
+function toQuestion(row, includeAnswer) {
+    const question = {
         id: String(row.question_id),
         text: row.question_text,
-        options: [row.option_a, row.option_b, row.option_c],
-        answer: { A: 0, B: 1, C: 2 }[row.correct_option]
+        options: [row.option_a, row.option_b, row.option_c]
     };
+    if (includeAnswer) question.answer = { A: 0, B: 1, C: 2 }[row.correct_option];
+    return question;
 }
 
 async function loadNotes(userId, moduleId) {
@@ -235,8 +275,8 @@ async function loadNotes(userId, moduleId) {
 }
 
 app.get('/api/health', asyncRoute(async (req, res) => {
-    const result = await pool.query('SELECT current_database() AS database, CURRENT_TIMESTAMP AS checked_at');
-    res.json({ ok: true, ...result.rows[0] });
+    await pool.query('SELECT 1');
+    res.json({ ok: true });
 }));
 
 app.post('/api/auth/login', asyncRoute(async (req, res) => {
@@ -264,7 +304,8 @@ app.post('/api/auth/login', asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/auth/logout', (req, res) => {
-    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+    const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
     res.status(204).end();
 });
 
@@ -580,7 +621,7 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
             moduleId: quizSet.module_id,
             passingScore: quizSet.passing_score
         },
-        questions: result.rows.map(toQuestion)
+        questions: result.rows.map(row => toQuestion(row, req.user.role === 'mentor'))
     });
 }));
 
@@ -683,14 +724,14 @@ app.post('/api/quizzes/:setKey/submit', requireAuth, asyncRoute(async (req, res)
     });
 }));
 
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
 app.get('/:page', (req, res, next) => {
     if (!PUBLIC_PAGES.has(req.params.page)) return next();
-    res.sendFile(path.join(__dirname, req.params.page));
+    res.sendFile(path.join(PUBLIC_DIR, req.params.page));
 });
-app.use('/js', express.static(path.join(__dirname, 'js'), { dotfiles: 'deny' }));
-app.use('/css', express.static(path.join(__dirname, 'css'), { dotfiles: 'deny' }));
-app.use('/assets', express.static(path.join(__dirname, 'assets'), { dotfiles: 'deny' }));
+app.use('/js', express.static(path.join(PUBLIC_DIR, 'js'), { dotfiles: 'deny' }));
+app.use('/css', express.static(path.join(PUBLIC_DIR, 'css'), { dotfiles: 'deny' }));
+app.use('/assets', express.static(path.join(PUBLIC_DIR, 'assets'), { dotfiles: 'deny' }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Endpoint API tidak ditemukan.' }));
 
 app.use((error, req, res, next) => {
@@ -713,9 +754,13 @@ app.use((error, req, res, next) => {
     });
 });
 
-app.listen(PORT, () => {
-    if (!configuredSecret || configuredSecret.length < 32) {
-        console.warn('SESSION_SECRET belum diatur; sesi login akan berakhir saat server dimulai ulang.');
-    }
-    console.log(`Dr. GreenHouse LMS berjalan di http://127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+    app.listen(PORT, () => {
+        if (!configuredSecret || configuredSecret.length < 32) {
+            console.warn('SESSION_SECRET belum diatur; sesi login akan berakhir saat server dimulai ulang.');
+        }
+        console.log(`Dr. GreenHouse LMS berjalan di http://127.0.0.1:${PORT}`);
+    });
+}
+
+module.exports = app;

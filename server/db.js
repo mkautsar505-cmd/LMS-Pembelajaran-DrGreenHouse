@@ -4,6 +4,10 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const { Pool } = require('pg');
 
 const databaseUrl = process.env.DATABASE_URL;
+if (process.env.VERCEL && !databaseUrl) {
+    throw new Error('DATABASE_URL wajib diatur di Vercel untuk menghubungkan PostgreSQL.');
+}
+const poolMax = Number(process.env.DB_POOL_MAX || (process.env.VERCEL ? 2 : 10));
 const pool = new Pool({
     ...(databaseUrl
         ? { connectionString: databaseUrl }
@@ -14,7 +18,7 @@ const pool = new Pool({
             user: process.env.DB_USER,
             password: process.env.DB_PASSWORD
         }),
-    max: 10,
+    max: poolMax,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000
 });

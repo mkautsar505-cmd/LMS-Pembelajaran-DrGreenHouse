@@ -3,6 +3,7 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
+const source = path.join(root, 'public');
 const configuredApiUrl = process.env.RENDER_API_URL;
 
 if (!configuredApiUrl) {
@@ -23,9 +24,9 @@ try {
 fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(output, { recursive: true });
 
-for (const filename of fs.readdirSync(root)) {
+for (const filename of fs.readdirSync(source)) {
     if (filename.endsWith('.html')) {
-        fs.copyFileSync(path.join(root, filename), path.join(output, filename));
+        fs.copyFileSync(path.join(source, filename), path.join(output, filename));
     }
 }
 
@@ -43,8 +44,8 @@ function copyDirectory(source, destination) {
 }
 
 for (const directory of ['css', 'js', 'assets']) {
-    const source = path.join(root, directory);
-    if (fs.existsSync(source)) copyDirectory(source, path.join(output, directory));
+    const sourceDirectory = path.join(source, directory);
+    if (fs.existsSync(sourceDirectory)) copyDirectory(sourceDirectory, path.join(output, directory));
 }
 
 fs.writeFileSync(

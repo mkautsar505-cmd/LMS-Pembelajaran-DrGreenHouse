@@ -33,3 +33,18 @@ Hapus ketiga environment variables tersebut setelah akun berhasil dibuat. Masuk 
 3. Deploy ulang. `netlify.toml` menjalankan build statis dan membuat proxy `/api/*` menuju backend Render.
 
 File build statis hanya berisi halaman HTML, CSS, JavaScript, dan aset frontend; source backend serta file database tidak dipublikasikan.
+
+## Deploy ke Vercel
+
+Vercel dapat menjalankan Express sebagai satu serverless function dan menyajikan file di `public/` melalui CDN.
+
+1. Import repositori GitHub ke Vercel. Jika proyek berada di subfolder, atur **Root Directory** ke folder yang berisi `package.json`.
+2. Pilih framework **Express** jika tidak terdeteksi otomatis. Biarkan Build Command dan Output Directory menggunakan pengaturan otomatis.
+3. Tambahkan environment variables:
+   - `DATABASE_URL` = connection string PostgreSQL eksternal yang mendukung koneksi serverless (gunakan pooled connection string bila tersedia).
+   - `SESSION_SECRET` = nilai rahasia stabil minimal 32 karakter.
+4. Deploy. Uji URL deployment dengan membuka `/api/health`.
+5. Inisialisasi database dan buat akun mentor awal seperti langkah di atas.
+6. Di Vercel Firewall, buat rate-limit untuk `/api/auth/login` guna mengurangi percobaan login otomatis. Rate limit pada memori fungsi tidak andal karena Vercel dapat menjalankan beberapa instance.
+
+Static pages dan aset berada di `public/`; Express app diekspor dari `server.js` untuk Vercel, tetapi tetap dapat dijalankan lokal dengan `npm start`. Simpan kredensial database hanya di Vercel Environment Variables, jangan commit ke GitHub.

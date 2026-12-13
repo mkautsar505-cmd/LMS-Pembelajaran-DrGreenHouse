@@ -5,3 +5,4 @@ node_modules/
 npm-debug.log*
 n.envnnode_modules/
 dist/
+.vercel/

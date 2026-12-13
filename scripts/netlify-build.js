@@ -4,10 +4,10 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
 const source = path.join(root, 'public');
-const configuredApiUrl = process.env.RENDER_API_URL;
+const configuredApiUrl = process.env.RAILWAY_API_URL || process.env.RENDER_API_URL;
 
 if (!configuredApiUrl) {
-    throw new Error('Atur RENDER_API_URL di environment variables Netlify ke URL layanan backend Render.');
+    throw new Error('Atur RAILWAY_API_URL atau RENDER_API_URL di environment variables Netlify ke URL layanan backend.');
 }
 
 let apiOrigin;
@@ -18,7 +18,7 @@ try {
     }
     apiOrigin = apiUrl.origin;
 } catch (error) {
-    throw new Error('RENDER_API_URL harus berupa URL HTTPS backend Render, tanpa path tambahan.');
+    throw new Error('RAILWAY_API_URL/RENDER_API_URL harus berupa URL HTTPS backend, tanpa path tambahan.');
 }
 
 fs.rmSync(output, { recursive: true, force: true });

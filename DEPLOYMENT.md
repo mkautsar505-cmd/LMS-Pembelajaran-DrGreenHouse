@@ -1,4 +1,4 @@
-# Deployment Netlify + Render
+# Deployment Netlify + Backend Node.js/PostgreSQL
 
 Netlify menyajikan halaman statis, sedangkan Render menjalankan Express API dan mengakses PostgreSQL. Aturan proxy Netlify menjaga API dan cookie login tetap berada pada domain Netlify.
 

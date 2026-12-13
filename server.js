@@ -58,7 +58,23 @@ app.use('/api', (req, res, next) => {
 
     const secureDeployment = process.env.VERCEL || process.env.NODE_ENV === 'production';
     const expectedProtocol = secureDeployment ? 'https:' : `${req.protocol}:`;
-    if (origin.protocol !== expectedProtocol || origin.host.toLowerCase() !== requestHost.toLowerCase()) {
+    const allowedOrigins = (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_ORIGIN || '')
+        .split(',')
+        .map(value => value.trim())
+        .filter(Boolean);
+    if (origin.host.toLowerCase() === 'lmspembelajarandrgreenhouse.netlify.app') {
+        allowedOrigins.push('https://lmspembelajarandrgreenhouse.netlify.app');
+    }
+    const originAllowed = allowedOrigins.some(value => {
+        try {
+            const allowed = new URL(value);
+            return allowed.protocol === origin.protocol && allowed.host.toLowerCase() === origin.host.toLowerCase();
+        } catch (error) {
+            return false;
+        }
+    });
+    const sameOrigin = origin.protocol === expectedProtocol && origin.host.toLowerCase() === requestHost.toLowerCase();
+    if (!originAllowed && !sameOrigin) {
         return res.status(403).json({ error: 'Permintaan lintas situs tidak diizinkan.' });
     }
     next();

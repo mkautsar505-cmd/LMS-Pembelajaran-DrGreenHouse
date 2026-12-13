@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pendamping Lapangan - LMS Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="field-dashboard" data-role="mentor">
+    <header>
+        <h2>Dashboard Pendamping Lapangan</h2>
+        <div class="header-actions">
+            <span id="user-name"></span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+            <button class="logout-button" onclick="signOut()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="dashboard-links">
+            <a href="index.html" class="back-btn">Buka ruang belajar seperti petani</a>
+            <a href="quiz.html?mode=manage" class="back-btn">Kelola pertanyaan kuis</a>
+        </div>
+        <h1>Monitoring Progres Belajar Petani</h1>
+        <p>Pantau penyelesaian modul dan nilai kuis setiap petani. Data diperbarui dari aktivitas pada perangkat ini.</p>
+
+        <div class="mentor-tool-grid" aria-label="Fungsi mentor">
+            <button type="button" class="mentor-tool-button" data-dialog-target="create-farmer-dialog">
+                <strong>Buat Akun Petani</strong>
+                <span>Tambahkan akun baru untuk petani.</span>
+            </button>
+            <button type="button" class="mentor-tool-button" data-dialog-target="manage-farmers-dialog">
+                <strong>Kelola Akun Petani</strong>
+                <span>Reset kata sandi atau hapus akun.</span>
+            </button>
+            <button type="button" class="mentor-tool-button" data-dialog-target="schedule-module-dialog">
+                <strong>Atur Jadwal Petani</strong>
+                <span>Pilih petani dan jadwalkan pembukaan modul.</span>
+            </button>
+        </div>
+
+        <section class="mentor-panel notification-panel">
+            <div class="notification-heading">
+                <h2>Notifikasi Penyelesaian Modul</h2>
+                <span id="notification-badge" class="notification-badge">0 baru</span>
+            </div>
+            <div id="mentor-notifications" class="notification-list"></div>
+        </section>
+
+        <dialog id="create-farmer-dialog" class="mentor-dialog" aria-labelledby="create-farmer-title">
+            <section class="mentor-panel mentor-dialog-content">
+                <div class="mentor-dialog-heading">
+                    <h2 id="create-farmer-title">Buat Akun Petani</h2>
+                    <button type="button" class="mentor-dialog-close" data-dialog-close>Tutup</button>
+                </div>
+                <form id="create-farmer-form">
+                    <div class="form-row">
+                        <div class="form-group"><label for="farmer-name">Nama petani</label><input id="farmer-name" required></div>
+                        <div class="form-group"><label for="farmer-greenhouse">Greenhouse</label><input id="farmer-greenhouse" placeholder="Contoh: GH-04"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label for="farmer-username">Nama pengguna</label><input id="farmer-username" required></div>
+                        <div class="form-group"><label for="farmer-password">Kata sandi</label><input id="farmer-password" type="text" required></div>
+                    </div>
+                    <button type="submit">Buat Akun Petani</button>
+                    <div id="create-account-feedback" class="feedback hidden" role="status"></div>
+                </form>
+            </section>
+        </dialog>
+
+        <dialog id="manage-farmers-dialog" class="mentor-dialog" aria-labelledby="manage-farmers-title">
+            <section class="mentor-panel mentor-dialog-content">
+                <div class="mentor-dialog-heading">
+                    <h2 id="manage-farmers-title">Kelola Akun Petani</h2>
+                    <button type="button" class="mentor-dialog-close" data-dialog-close>Tutup</button>
+                </div>
+                <p>Atur ulang kata sandi atau hapus akun petani yang sudah tidak digunakan.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Nama petani</th><th>Nama pengguna</th><th>Greenhouse</th><th>Kata sandi baru</th><th>Aksi</th></tr>
+                        </thead>
+                        <tbody id="farmer-account-rows"></tbody>
+                    </table>
+                </div>
+                <div id="farmer-account-feedback" class="feedback hidden" role="status"></div>
+            </section>
+        </dialog>
+
+        <dialog id="schedule-module-dialog" class="mentor-dialog" aria-labelledby="schedule-module-title">
+            <section class="mentor-panel mentor-dialog-content">
+                <div class="mentor-dialog-heading">
+                    <h2 id="schedule-module-title">Atur Jadwal Pembukaan Modul</h2>
+                    <button type="button" class="mentor-dialog-close" data-dialog-close>Tutup</button>
+                </div>
+                <p>Pilih satu atau beberapa petani, lalu tentukan modul dan waktu pembukaan.</p>
+                <form id="schedule-form">
+                    <div class="form-group">
+                        <label>Pilih petani</label>
+                        <div id="farmer-multiselect" class="check-grid"></div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="schedule-module">Modul</label>
+                            <select id="schedule-module">
+                                <option value="2">Modul 2: Jadwal Tanam</option>
+                                <option value="3">Modul 3: Log Aktivitas</option>
+                                <option value="4">Modul 4: Biaya Operasional</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="schedule-time">Waktu pembukaan</label>
+                            <input id="schedule-time" type="datetime-local" required>
+                        </div>
+                    </div>
+                    <button type="submit">Simpan Jadwal</button>
+                    <div id="schedule-feedback" class="feedback hidden"></div>
+                </form>
+            </section>
+        </dialog>
+
+        <div class="stats-grid">
+            <div class="stat-card"><h3>Total Petani</h3><div class="stat-number" id="total-farmers">3</div></div>
+            <div class="stat-card"><h3>Rata-rata Progres</h3><div class="stat-number" id="average-progress">0%</div></div>
+            <div class="stat-card"><h3>Perlu Pendampingan</h3><div class="stat-number" id="needs-support">3</div></div>
+        </div>
+
+        <h2>Progres Kelompok Tani</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Nama Petani</th><th>Greenhouse</th><th>Modul Selesai</th><th>Progres</th><th>Skor Kuis</th><th>Catatan</th><th>Status</th><th>Rincian</th></tr>
+                </thead>
+                <tbody id="farmer-rows"></tbody>
+            </table>
+        </div>
+        <div id="farmer-details" class="farmer-details hidden"></div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        function renderExistingModuleNotes(notes) {
+            const sections = LMS_MODULES.map(module => {
+                const moduleNotes = notes.filter(note => Number(note.moduleId) === module.id);
+                if (!moduleNotes.length) return '';
+                return `<section class="mentor-note-history">
+                    <h3>Modul ${module.id}</h3>
+                    ${moduleNotes.map(note => `
+                        <div class="mentor-note-item">
+                            <p>${escapeHTML(note.text)}</p>
+                            <span>${escapeHTML(note.mentorName)} · ${formatNotificationTime(note.createdAt)}</span>
+                        </div>`).join('')}
+                </section>`;
+            }).join('');
+            return sections ? `<h3>Riwayat Catatan</h3>${sections}` : '';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('[data-dialog-target]').forEach(button => {
+                button.addEventListener('click', () => {
+                    document.getElementById(button.dataset.dialogTarget).showModal();
+                });
+            });
+            document.querySelectorAll('[data-dialog-close]').forEach(button => {
+                button.addEventListener('click', () => button.closest('dialog').close());
+            });
+            document.querySelectorAll('.mentor-dialog').forEach(dialog => {
+                dialog.addEventListener('click', event => {
+                    if (event.target === dialog) dialog.close();
+                });
+                dialog.addEventListener('cancel', event => {
+                    event.preventDefault();
+                    dialog.close();
+                });
+            });
+
+            window.lmsReady.then(async user => {
+                if (!user) return;
+                try {
+                    const [farmersResult, notificationsResult] = await Promise.all([
+                        window.lmsApi.farmers(),
+                        window.lmsApi.notifications()
+                    ]);
+                    let farmers = farmersResult.farmers;
+                    const multiselect = document.getElementById('farmer-multiselect');
+                    const farmerAccountRows = document.getElementById('farmer-account-rows');
+                    const farmerRows = document.getElementById('farmer-rows');
+                    const notifications = notificationsResult.notifications;
+                    const unreadCount = notifications.filter(notification => !notification.read).length;
+                    document.getElementById('notification-badge').textContent = `${unreadCount} baru`;
+                    document.getElementById('mentor-notifications').innerHTML = notifications.length
+                        ? notifications.slice(0, 20).map(notification => `
+                            <div class="notification-item ${notification.read ? '' : 'notification-unread'}">
+                                <strong>${escapeHTML(notification.message)}</strong>
+                                <span>${formatNotificationTime(notification.createdAt)}</span>
+                                ${notification.moduleId > 1 ? `<button type="button" class="notification-action" data-next-module="${Math.min(notification.moduleId + 1, 4)}">Atur Modul Berikutnya</button>` : ''}
+                            </div>`).join('')
+                        : '<p>Belum ada notifikasi penyelesaian modul.</p>';
+                    await window.lmsApi.markNotificationsRead();
+                    document.getElementById('notification-badge').textContent = '0 baru';
+
+                    if ('Notification' in window && Notification.permission === 'default') {
+                        Notification.requestPermission();
+                    }
+
+                    function renderFarmerMultiselect() {
+                        const selectedIds = new Set(Array.from(multiselect.querySelectorAll('input[name="schedule-farmer"]:checked'))
+                            .map(input => input.value));
+                        multiselect.innerHTML = `
+                            <label class="check-option"><input type="checkbox" id="select-all-farmers" value="__all__"> Semua petani</label>
+                            ${farmers.map(farmer => `<label class="check-option"><input type="checkbox" name="schedule-farmer" value="${escapeHTML(farmer.id)}" ${selectedIds.has(farmer.id) ? 'checked' : ''}> ${escapeHTML(farmer.name)}</label>`).join('')}
+                        `;
+                        document.getElementById('select-all-farmers').addEventListener('change', event => {
+                            multiselect.querySelectorAll('input[name="schedule-farmer"]').forEach(input => {
+                                input.checked = event.target.checked;
+                            });
+                        });
+                    }
+
+                    function renderFarmerAccountRows() {
+                        farmerAccountRows.innerHTML = farmers.map(farmer => `
+                            <tr>
+                                <td>${escapeHTML(farmer.name)}</td>
+                                <td>${escapeHTML(farmer.username)}</td>
+                                <td>${escapeHTML(farmer.greenhouse)}</td>
+                                <td><input class="farmer-new-password" type="password" minlength="6" autocomplete="new-password" placeholder="Min. 6 karakter" aria-label="Kata sandi baru untuk ${escapeHTML(farmer.name)}"></td>
+                                <td>
+                                    <div class="farmer-account-actions">
+                                        <button type="button" class="action-btn" data-action="reset-password" data-user-id="${escapeHTML(farmer.id)}">Reset kata sandi</button>
+                                        <button type="button" class="delete-account-button" data-action="delete-account" data-user-id="${escapeHTML(farmer.id)}">Hapus akun</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('');
+                    }
+
+                    function renderFarmerProgress() {
+                        const farmerData = farmers.map(farmer => {
+                            const completed = Number(farmer.completedModules);
+                            const percentage = Math.round(completed / LMS_MODULES.length * 100);
+                            const needsHelp = percentage < 100 || farmer.quizScore === null || farmer.quizScore < 75;
+                            return { farmer, completed, percentage, needsHelp };
+                        });
+                        const needingSupport = farmerData.filter(item => item.needsHelp).length;
+                        const average = farmerData.length
+                            ? Math.round(farmerData.reduce((sum, item) => sum + item.percentage, 0) / farmerData.length)
+                            : 0;
+                        document.getElementById('total-farmers').textContent = farmerData.length;
+                        document.getElementById('average-progress').textContent = `${average}%`;
+                        document.getElementById('needs-support').textContent = needingSupport;
+                        farmerRows.innerHTML = farmerData.map(({ farmer, completed, percentage, needsHelp }) => `
+                            <tr>
+                                <td><strong>${escapeHTML(farmer.name)}</strong></td>
+                                <td>${escapeHTML(farmer.greenhouse)}</td>
+                                <td>${completed} dari ${LMS_MODULES.length}</td>
+                                <td>${percentage}%</td>
+                                <td>${farmer.quizScore === null ? 'Belum ada' : `${farmer.quizScore} / 100`}</td>
+                                <td>${farmer.noteCount} catatan</td>
+                                <td><span class="status-badge ${needsHelp ? 'badge-warning' : 'badge-success'}">${needsHelp ? 'Butuh pendampingan' : 'Tuntas'}</span></td>
+                                <td><button type="button" class="action-btn" data-view-farmer="${escapeHTML(farmer.id)}">Lihat</button></td>
+                            </tr>
+                        `).join('');
+                    }
+
+                    async function refreshFarmerViews() {
+                        farmers = (await window.lmsApi.farmers()).farmers;
+                        renderFarmerMultiselect();
+                        renderFarmerAccountRows();
+                        renderFarmerProgress();
+                    }
+
+                    renderFarmerMultiselect();
+                    renderFarmerAccountRows();
+                    renderFarmerProgress();
+
+                    document.getElementById('create-farmer-form').addEventListener('submit', async event => {
+                        event.preventDefault();
+                        const result = await createFarmerAccount({
+                            name: document.getElementById('farmer-name').value,
+                            username: document.getElementById('farmer-username').value,
+                            password: document.getElementById('farmer-password').value,
+                            greenhouse: document.getElementById('farmer-greenhouse').value
+                        });
+                        const feedback = document.getElementById('create-account-feedback');
+                        feedback.className = `feedback ${result.success ? 'success' : 'error'}`;
+                        feedback.classList.remove('hidden');
+                        feedback.textContent = result.success
+                            ? `Akun ${result.user.name} berhasil dibuat dengan nama pengguna ${result.user.username}.`
+                            : result.message;
+                        if (result.success) {
+                            event.target.reset();
+                            await refreshFarmerViews();
+                        }
+                    });
+
+                    farmerAccountRows.addEventListener('click', async event => {
+                        const button = event.target.closest('button[data-action]');
+                        if (!button) return;
+                        const userId = button.dataset.userId;
+                        const feedback = document.getElementById('farmer-account-feedback');
+                        let result;
+                        if (button.dataset.action === 'reset-password') {
+                            const passwordInput = button.closest('tr').querySelector('.farmer-new-password');
+                            result = await resetFarmerPassword(userId, passwordInput.value);
+                            if (result.success) passwordInput.value = '';
+                        } else if (button.dataset.action === 'delete-account') {
+                            if (!window.confirm(window.translateLmsText('Hapus akun petani ini? Akun tersebut tidak dapat digunakan untuk masuk lagi.'))) return;
+                            result = await deleteFarmerAccount(userId);
+                            if (result.success) {
+                                await refreshFarmerViews();
+                                document.getElementById('farmer-details').classList.add('hidden');
+                            }
+                        }
+                        feedback.className = `feedback ${result.success ? 'success' : 'error'}`;
+                        feedback.classList.remove('hidden');
+                        feedback.textContent = result.message;
+                    });
+
+                    farmerRows.addEventListener('click', event => {
+                        const button = event.target.closest('button[data-view-farmer]');
+                        if (button) window.showFarmerDetails(button.dataset.viewFarmer).catch(error => {
+                            console.error('Rincian petani tidak dapat dimuat:', error.message);
+                            window.alert(error.message);
+                        });
+                    });
+
+                    document.getElementById('mentor-notifications').addEventListener('click', event => {
+                        const button = event.target.closest('button[data-next-module]');
+                        if (!button) return;
+                        const scheduleModule = document.getElementById('schedule-module');
+                        scheduleModule.value = button.dataset.nextModule;
+                        document.getElementById('schedule-module-dialog').showModal();
+                        scheduleModule.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+
+                    document.getElementById('schedule-form').addEventListener('submit', async event => {
+                        event.preventDefault();
+                        const selected = Array.from(document.querySelectorAll('input[name="schedule-farmer"]:checked'))
+                            .map(input => input.value);
+                        const moduleId = Number(document.getElementById('schedule-module').value);
+                        const opensAt = document.getElementById('schedule-time').value;
+                        if (!selected.length || !opensAt) {
+                            window.alert(window.translateLmsText(!selected.length
+                                ? 'Pilih sedikitnya satu akun petani.'
+                                : 'Tentukan waktu pembukaan modul.'));
+                            return;
+                        }
+                        const feedback = document.getElementById('schedule-feedback');
+                        try {
+                            const result = await window.lmsApi.saveSchedule({ userIds: selected, moduleId, opensAt });
+                            feedback.className = 'feedback success';
+                            feedback.textContent = `Jadwal Modul ${moduleId} berhasil disimpan untuk ${result.scheduledCount} petani.`;
+                        } catch (error) {
+                            console.error('Jadwal modul tidak dapat disimpan:', error.message);
+                            feedback.className = 'feedback error';
+                            feedback.textContent = error.message;
+                        }
+                        feedback.classList.remove('hidden');
+                    });
+
+                    window.showFarmerDetails = async userId => {
+                        const result = await window.lmsApi.farmerDetails(userId);
+                        const { user: farmer, progress, schedules, notes } = result;
+                        const completedModules = LMS_MODULES.filter(module => progress[module.key]);
+                        const details = document.getElementById('farmer-details');
+                        details.innerHTML = `<h3>Rincian ${escapeHTML(farmer.name)}</h3>
+                            <p>${escapeHTML(farmer.greenhouse)}</p>
+                            <ul>${LMS_MODULES.map(module => `<li>Modul ${module.id}: ${escapeHTML(module.title)} — <strong>${progress[module.key] ? 'Selesai' : 'Belum selesai'}</strong></li>`).join('')}</ul>
+                            <p>Test awal: ${LMS_MODULES.map(module => `M${module.id} ${progress[`pretestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`pretestM${module.id}`]} / 100`}`).join(' · ')}</p>
+                            <p>Skor kuis akhir: <strong>${progress.quizScore === null ? 'Belum ada' : `${progress.quizScore} / 100`}</strong></p>
+                            <p>Jadwal modul: ${LMS_MODULES.slice(1).map(module => `M${module.id}: ${formatOpenTime(schedules[module.id])}`).join(' · ')}</p>
+                            <div class="form-group">
+                                <label>Buka modul untuk memantau petani ini</label>
+                                <div class="check-grid">
+                                    ${LMS_MODULES.map(module => {
+                                        const href = module.id === 4
+                                            ? `simulation.html?farmer=${encodeURIComponent(farmer.id)}`
+                                            : `module-detail.html?id=${module.id}&farmer=${encodeURIComponent(farmer.id)}`;
+                                        return `<a class="back-btn" href="${href}">Modul ${module.id}: ${escapeHTML(module.title)}</a>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            <form id="mentor-module-note-form" class="mentor-note-form">
+                                <h3>Catatan untuk ${escapeHTML(farmer.name)}</h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="note-module">Modul yang sudah dikerjakan</label>
+                                        <select id="note-module" ${completedModules.length ? '' : 'disabled'}>
+                                            ${completedModules.length
+                                                ? completedModules.map(module => `<option value="${module.id}">Modul ${module.id}: ${escapeHTML(module.title)}</option>`).join('')
+                                                : '<option>Belum ada modul selesai</option>'}
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="note-text">Catatan mentor</label>
+                                        <textarea id="note-text" rows="3" placeholder="Contoh: Perhatikan kembali cara mencatat log..." ${completedModules.length ? '' : 'disabled'}></textarea>
+                                    </div>
+                                </div>
+                                <button type="submit" ${completedModules.length ? '' : 'disabled'}>Simpan Catatan</button>
+                                <div id="note-feedback" class="feedback hidden"></div>
+                            </form>
+                            <div id="existing-module-notes">${renderExistingModuleNotes(notes)}</div>`;
+                        details.classList.remove('hidden');
+                        document.getElementById('mentor-module-note-form').addEventListener('submit', async event => {
+                            event.preventDefault();
+                            const moduleId = Number(document.getElementById('note-module').value);
+                            const noteText = document.getElementById('note-text').value;
+                            const feedback = document.getElementById('note-feedback');
+                            const saved = await saveModuleNote(farmer.id, moduleId, noteText);
+                            feedback.className = `feedback ${saved.success ? 'success' : 'error'}`;
+                            feedback.classList.remove('hidden');
+                            feedback.textContent = saved.message;
+                            if (saved.success) {
+                                document.getElementById('note-text').value = '';
+                                notes.unshift(saved.note);
+                                document.getElementById('existing-module-notes').innerHTML = renderExistingModuleNotes(notes);
+                                await refreshFarmerViews();
+                            }
+                        });
+                    };
+                } catch (error) {
+                    console.error('Dashboard mentor tidak dapat dimuat:', error.message);
+                    window.alert(error.message);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

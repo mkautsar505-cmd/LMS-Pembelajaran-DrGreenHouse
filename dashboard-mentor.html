@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Progres Saya - LMS Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="farmer-dashboard">
+    <header>
+        <h2>Dashboard Progres Belajar Saya</h2>
+        <div class="header-actions">
+            <span id="user-name"></span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+            <button class="logout-button" onclick="signOut()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <a href="index.html" class="back-btn">&larr; Kembali ke Peta Modul Utama</a>
+        <h1>Ringkasan Progres</h1>
+        <p>Ringkasan ini hanya menampilkan progres akun yang sedang masuk.</p>
+        <div class="stats-grid">
+            <div class="stat-card"><h3>Modul Selesai</h3><div class="stat-number" id="modules-completed">0 dari 3</div></div>
+            <div class="stat-card"><h3>Progres Belajar</h3><div class="stat-number" id="completion-rate">0%</div></div>
+            <div class="stat-card"><h3>Skor Kuis Terakhir</h3><div class="stat-number" id="quiz-score">Belum ada</div></div>
+        </div>
+        <h2>Status Modul</h2>
+        <table class="progress-table">
+            <thead><tr><th>Modul</th><th>Status</th></tr></thead>
+            <tbody id="farmer-progress-rows"></tbody>
+        </table>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+        window.lmsReady.then(async user => {
+            if (!user) return;
+            try {
+                const progress = await getUserProgress(user.id);
+                const completed = LMS_MODULES.filter(module => progress[module.key]).length;
+                document.getElementById('modules-completed').textContent = `${completed} dari ${LMS_MODULES.length}`;
+                document.getElementById('completion-rate').textContent = `${Math.round(completed / LMS_MODULES.length * 100)}%`;
+                document.getElementById('quiz-score').textContent = progress.quizScore === null
+                    ? 'Belum ada'
+                    : `${progress.quizScore} / 100`;
+                document.querySelector('.container').insertAdjacentHTML('beforeend', `
+                    <h2>Nilai Test Awal</h2>
+                    <div class="stats-grid">
+                        ${LMS_MODULES.map(module => `<div class="stat-card"><h3>Modul ${module.id}</h3><div class="stat-number">${progress[`pretestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`pretestM${module.id}`]} / 100`}</div></div>`).join('')}
+                    </div>
+                `);
+                document.getElementById('farmer-progress-rows').innerHTML = LMS_MODULES.map(module =>
+                    `<tr><td>Modul ${module.id}: ${module.title}</td><td><span class="status-badge ${progress[module.key] ? 'badge-success' : 'badge-warning'}">${progress[module.key] ? 'Selesai' : 'Belum selesai'}</span></td></tr>`
+                ).join('');
+            } catch (error) {
+                console.error('Progres tidak dapat dimuat:', error.message);
+                window.alert(error.message);
+            }
+        });
+    </script>
+</body>
+</html>

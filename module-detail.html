@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Modul & Praktikum - LMS Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css"> 
+</head>
+<body data-page="module">
+
+    <header>
+        <h2>Ruang Belajar & Praktikum Mandiri</h2>
+        <div class="header-actions">
+            <span id="module-tag">Modul Aktif</span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="index.html" class="back-btn">&larr; Kembali ke Peta Modul Utama</a>
+        
+        <!-- BAGIAN 1: MATERI AJAR MULTIMODA (FR-03) -->
+        <div class="content-section">
+            <h2 id="page-title">Memuat Judul Modul...</h2>
+            <p id="page-desc">Memuat deskripsi singkat materi pembelajaran berbahasa sehari-hari...</p>
+            
+            <div class="media-container">
+                <p>📺 [ Pemutar Video / Slide Ringkas Durasi ± 3 Menit ]</p>
+                <small style="color: #b0bec5;">Materi disampaikan menggunakan bahasa sehari-hari dengan penjelasan istilah teknis sederhana.</small>
+            </div>
+        </div>
+
+        <!-- BAGIAN 2: PRAKTIKUM BERSKENARIO PADA SIMULASI (FR-04, FR-05) -->
+        <div class="content-section">
+            <h3>Praktikum Berskenario (Simulasi Dr. GreenHouse)</h3>
+            <p>Silakan ikuti instruksi bertahap (*step-by-step*) di bawah ini untuk berlatih tanpa mengubah data asli.</p>
+
+            <div class="simulation-box">
+                <div class="step-instruction" id="sim-step-title">Langkah 1: Menemukan Titik Masuk Fitur</div>
+                <p id="sim-step-desc">Tekan tombol menu atau panel navigasi yang sesuai pada area simulasi replika di bawah ini.</p>
+                
+                <div id="simulation-interactive-area">
+                    <!-- Konten simulasi dinamis berdasarkan modul -->
+                </div>
+
+                <div id="sim-feedback"></div>
+            </div>
+        </div>
+    </div>
+
+<div class="header-banner brand-text" style="text-align: center; margin-bottom: 1.5rem;">
+    <h1>Dr. GreenHouse</h1>
+    <h2>Pelatihan Mandiri Platform</h2>
+</div>
+
+    <!-- Penempatan pemutar video responsif di dalam berkas module-detail.html -->
+<div class="media-container" style="background-color: #000; padding: 0; border-radius: 8px; overflow: hidden;">
+    <video controls width="100%" style="display: block; max-height: 400px;">
+        <source src="assets/videos/modul-1-navigasi.mp4" type="video/mp4">
+        Maaf, peramban web (*browser*) Anda tidak mendukungan pemutaran video HTML5.
+    </video>
+</div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Menangkap parameter ID Modul dari URL (Contoh: module-detail.html?id=2)
+        const urlParams = new URLSearchParams(window.location.search);
+        const moduleId = parseInt(urlParams.get('id')) || 1;
+
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        window.lmsReady.then(async currentModuleUser => {
+            if (!currentModuleUser) return;
+            if (currentModuleUser.role !== 'mentor') {
+                const availability = await getModuleAvailability(currentModuleUser.id, moduleId);
+                if (!availability.open) {
+                    alert(availability.reason);
+                    window.location.replace('index.html');
+                    return;
+                }
+            }
+
+            const noteTargetUserId = currentModuleUser.role === 'mentor'
+                ? urlParams.get('farmer')
+                : currentModuleUser.id;
+            window.lmsTargetUserId = currentModuleUser.role === 'mentor' ? noteTargetUserId : null;
+            if (noteTargetUserId) {
+                const moduleNotes = await getModuleNotesForUser(noteTargetUserId, moduleId);
+                if (moduleNotes.length) {
+                    document.querySelector('.container').insertAdjacentHTML('afterbegin', `
+                        <div class="mentor-note-history">
+                            <h3>Catatan Mentor untuk Modul ${moduleId}</h3>
+                            ${moduleNotes.map(note => `
+                                <div class="mentor-note-item">
+                                    <p>${escapeHTML(note.text)}</p>
+                                    <span>${escapeHTML(note.mentorName)} · ${formatNotificationTime(note.createdAt)}</span>
+                                </div>`).join('')}
+                        </div>
+                    `);
+                }
+            }
+
+            document.querySelector('.container').insertAdjacentHTML('afterbegin', `
+                <div class="module-card pretest-card">
+                    <div>
+                        <h3>Test Awal Modul ${moduleId}</h3>
+                        <p>Uji pemahaman awal dengan 5 soal sebelum memulai materi.</p>
+                    </div>
+                    <button onclick="window.location.href='quiz.html?mode=pretest&module=${moduleId}'">Mulai Test Awal</button>
+                </div>
+            `);
+
+            const titleElem = document.getElementById('page-title');
+            const descElem = document.getElementById('page-desc');
+            const simArea = document.getElementById('simulation-interactive-area');
+            const tagElem = document.getElementById('module-tag');
+
+            // Render Konten Berdasarkan Modul yang Dipilih
+            if (moduleId === 1) {
+            tagElem.innerText = "Modul 1: Orientasi & Navigasi";
+            titleElem.innerText = "Modul 1: Orientasi dan Navigasi Peta Menu";
+            descElem.innerText = "Materi Singkat: Petani mempelajari tata letak menu utama Dr. GreenHouse agar tidak keliru dalam menemukan tombol navigasi, panel, dan filter data.";
+            
+            simArea.innerHTML = `
+                <p>Tugas: Temukan dan akses menu <strong>Greenhouse Info</strong> untuk melihat spesifikasi lahan.</p>
+                <button class="action-btn" onclick="triggerSimulation(1, 'success')">[ Klik Tombol: Greenhouse Info ]</button>
+                <button class="action-btn" style="background-color: #d32f2f;" onclick="triggerSimulation(1, 'fail')">[ Tombol Salah: Pengaturan Sistem ]</button>
+            `;
+            }
+            else if (moduleId === 2) {
+            tagElem.innerText = "Modul 2: Jadwal Tanam (Pilot)";
+            titleElem.innerText = "Modul 2: Pengelolaan Jadwal Tanam Bergilir";
+            descElem.innerText = "Materi Singkat: Mengapa jadwal tanam bergilir penting? Agar kelompok tani tidak panen secara bersamaan yang dapat mengakibatkan kejatuhan harga jual di pasaran.";
+            
+            simArea.innerHTML = `
+                <p>Tugas (Poka-Yoke): Masukkan rencana tanggal mulai semai bibit tanaman:</p>
+                <input type="date" id="sim-date-input" style="padding: 0.5rem; margin-right: 0.5rem; font-size: 1rem;">
+                <button class="action-btn" onclick="validatePokaYoke()">Simpan Tanggal</button>
+            `;
+            }
+            else if (moduleId === 3) {
+            tagElem.innerText = "Modul 3: Log Aktivitas Harian";
+            titleElem.innerText = "Modul 3: Pencatatan dan Pemfilteran Log Aktivitas";
+            descElem.innerText = "Materi Singkat: Pencatatan pemupukan dan penyiraman secara berkala mempermudah pelacakan riwayat pertumbuhan tanaman di dalam greenhouse.";
+            
+            simArea.innerHTML = `
+                <p>Tugas: Pilih jenis aktivitas harian yang ingin dicatat ke dalam log:</p>
+                <select id="sim-select-log" style="padding: 0.5rem; margin-right: 0.5rem; font-size: 1rem;">
+                    <option value="">-- Pilih Jenis Kegiatan --</option>
+                    <option value="pemupukan">Pemupukan Organik</option>
+                    <option value="penyiraman">Penyiraman Rutin</option>
+                </select>
+                <button class="action-btn" onclick="validateLog()">Kirim Log Aktivitas</button>
+            `;
+            }
+        }).catch(error => {
+            console.error('Modul tidak dapat dimuat:', error.message);
+            alert(error.message);
+        });
+
+        // Logika Umpan Balik Instan (FR-05) & Poka-Yoke
+        window.triggerSimulation = async function (mod, status) {
+            let fb = document.getElementById('sim-feedback');
+            if (mod === 1) {
+                if (status === 'success') {
+                    try {
+                        await completeModule('m1', window.lmsTargetUserId);
+                        fb.innerHTML = `<div class="feedback success">✔️ Benar! Anda berhasil menemukan titik masuk menu Greenhouse Info dengan tepat.</div>`;
+                    } catch (error) {
+                        console.error('Progres modul tidak dapat disimpan:', error.message);
+                        fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
+                    }
+                } else {
+                    fb.innerHTML = `<div class="feedback error">❌ Kurang tepat. Itu adalah menu pengaturan sistem, bukan informasi greenhouse. Coba lagi!</div>`;
+                }
+            }
+        };
+
+        window.validatePokaYoke = async function () {
+            let val = document.getElementById('sim-date-input').value;
+            let fb = document.getElementById('sim-feedback');
+            if (!val) {
+                fb.innerHTML = `<div class="feedback error">⚠️ Peringatan Poka-Yoke: Kolom tanggal wajib diisi sebelum data disimpan ke dalam sistem!</div>`;
+            } else {
+                try {
+                    await completeModule('m2', window.lmsTargetUserId);
+                    fb.innerHTML = `<div class="feedback success">✔️ Berhasil! Format tanggal valid dan data jadwal tanam sukses diamankan ke dalam simulasi.</div>`;
+                } catch (error) {
+                    console.error('Progres modul tidak dapat disimpan:', error.message);
+                    fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
+                }
+            }
+        };
+
+        window.validateLog = async function () {
+            let val = document.getElementById('sim-select-log').value;
+            let fb = document.getElementById('sim-feedback');
+            if (!val) {
+                fb.innerHTML = `<div class="feedback error">⚠️ Mohon pilih jenis kegiatan terlebih dahulu pada pilihan yang tersedia.</div>`;
+            } else {
+                try {
+                    await completeModule('m3', window.lmsTargetUserId);
+                    fb.innerHTML = `<div class="feedback success">✔️ Data log aktivitas "${escapeHTML(val)}" berhasil direkam oleh sistem simulasi!</div>`;
+                } catch (error) {
+                    console.error('Progres modul tidak dapat disimpan:', error.message);
+                    fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
+                }
+            }
+        };
+    </script>
+</body>
+</html>        

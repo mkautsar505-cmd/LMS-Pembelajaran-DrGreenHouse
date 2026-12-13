@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Sandbox Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+        
+</head>
+<body data-page="simulation">
+
+    <header>
+        <h2>Simulasi Dr. GreenHouse</h2>
+        <div class="header-actions">
+            <span class="sandbox-badge">Mode Latihan (Sandbox)</span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="index.html" class="back-btn">&larr; Kembali ke Peta Modul LMS</a>
+        
+        <h1>Praktikum Lapangan Terpandu</h1>
+        <p>Gunakan halaman simulasi ini untuk berlatih menginput data operasional seperti jadwal tanam dan pencatatan biaya tanpa risiko mengubah data asli di sistem[cite: 81, 86].</p>
+        <div class="module-card pretest-card">
+            <div>
+                <h3>Test Awal Modul 4</h3>
+                <p>Selesaikan 5 soal pemahaman awal sebelum latihan biaya operasional.</p>
+            </div>
+            <button onclick="window.location.href='quiz.html?mode=pretest&module=4'">Mulai Test Awal</button>
+        </div>
+
+        <!-- SIMULASI FORMULIR 1: JADWAL TANAM (M2) -->
+        <div class="sim-panel">
+            <h3>Formulir Simulasi: Pengaturan Jadwal Tanam</h3>
+            <p>Silakan isi tanggal mulai penyemaian bibit sesuai skenario tugas kelompok tani.</p>
+            
+            <div class="form-group">
+                <label for="sim-farm-id">Pilih ID Greenhouse:</label>
+                <select id="sim-farm-id">
+                    <option value="">-- Pilih Greenhouse --</option>
+                    <option value="GH-BDG-01">Greenhouse Utama Bandung (GH-01)</option>
+                    <option value="GH-BDG-02">Greenhouse Cabang Timur (GH-02)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="sim-sow-date">Tanggal Mulai Semai:</label>
+                <input type="date" id="sim-sow-date">
+            </div>
+
+            <button class="submit-btn" onclick="validateSimulationForm('jadwal')">Simpan Data Jadwal</button>
+            <div id="feedback-jadwal"></div>
+        </div>
+
+        <!-- SIMULASI FORMULIR 2: MANAJEMEN KEUANGAN / BIAYA (M4) -->
+        <div class="sim-panel">
+            <h3>Formulir Simulasi: Input Biaya Operasional (Poka-Yoke)</h3>
+            <p>Masukkan rincian pengeluaran pembelian pupuk atau media tanam.</p>
+
+            <div class="form-group">
+                <label for="sim-cost-item">Nama Komponen Biaya:</label>
+                <input type="text" id="sim-cost-item" placeholder="Contoh: Pembelian Pupuk Organik">
+            </div>
+
+            <div class="form-group">
+                <label for="sim-cost-amount">Nominal Biaya (Rp):</label>
+                <input type="number" id="sim-cost-amount" placeholder="Contoh: 150000">
+            </div>
+
+            <button class="submit-btn" onclick="validateSimulationForm('biaya')">Simpan Pengeluaran</button>
+            <div id="feedback-biaya"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/simulation.js"></script>
+    <script>
+        window.lmsReady.then(async simulationUser => {
+            if (!simulationUser) return;
+            const simulationParams = new URLSearchParams(window.location.search);
+            const noteTargetUserId = simulationUser.role === 'mentor'
+                ? simulationParams.get('farmer')
+                : simulationUser.id;
+            window.lmsTargetUserId = simulationUser.role === 'mentor' ? noteTargetUserId : null;
+
+            if (simulationUser.role !== 'mentor') {
+                const simulationAvailability = await getModuleAvailability(simulationUser.id, 4);
+                if (!simulationAvailability.open) {
+                    alert(simulationAvailability.reason);
+                    window.location.replace('index.html');
+                    return;
+                }
+            }
+
+            if (!noteTargetUserId) return;
+            const simulationNotes = await getModuleNotesForUser(noteTargetUserId, 4);
+            if (simulationNotes.length) {
+                document.querySelector('.container').insertAdjacentHTML('afterbegin', `
+                    <div class="mentor-note-history">
+                        <h3>Catatan Mentor untuk Modul 4</h3>
+                        ${simulationNotes.map(note => `
+                            <div class="mentor-note-item">
+                                <p>${escapeSimulationText(note.text)}</p>
+                                <span>${escapeSimulationText(note.mentorName)} · ${formatNotificationTime(note.createdAt)}</span>
+                            </div>`).join('')}
+                    </div>
+                `);
+            }
+        }).catch(error => {
+            console.error('Simulasi tidak dapat dimuat:', error.message);
+            alert(error.message);
+        });
+    </script>
+</body>
+</html>

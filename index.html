@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LMS Pelatihan Mandiri Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="learning">
+    <header>
+        <h2>LMS Pelatihan Mandiri Dr. GreenHouse</h2>
+        <div class="header-actions">
+            <span id="user-name"></span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+            <button class="logout-button" onclick="signOut()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <h1>Peta Modul Pelatihan</h1>
+        <p>Pilih modul di bawah ini untuk memulai latihan mandiri secara bertahap.</p>
+
+        <div class="progress-bar" aria-label="Progres pembelajaran">
+            <div id="progress-fill" class="progress-fill">0%</div>
+        </div>
+
+        <div class="module-card">
+            <div>
+                <h3>Modul 1: Orientasi dan Navigasi</h3>
+                <p>Mempelajari peta menu, cara menemukan fitur, dan arti ikon.</p>
+            </div>
+            <button id="module1-button" onclick="openModuleDetail(1)">Mulai Modul</button>
+        </div>
+        <div class="module-card">
+            <div>
+                <h3>Modul 2: Jadwal Tanam (Pilot)</h3>
+                <p>Urgensi jadwal tanam bergilir dan cara input jadwal.</p>
+            </div>
+            <button id="module2-button" onclick="openModuleDetail(2)">Mulai Modul</button>
+        </div>
+        <div class="module-card">
+            <div>
+                <h3>Modul 3: Log Aktivitas</h3>
+                <p>Mengisi, memfilter, dan membaca riwayat log aktivitas harian.</p>
+            </div>
+            <button id="module3-button" onclick="openModuleDetail(3)">Mulai Modul</button>
+        </div>
+        <div class="module-card">
+            <div>
+                <h3>Modul 4: Biaya Operasional</h3>
+                <p>Berlatih mencatat pengeluaran operasional greenhouse.</p>
+            </div>
+            <button id="module4-button" onclick="openSimulation()">Mulai Modul</button>
+        </div>
+        <div class="module-card">
+            <div>
+                <h3>Evaluasi Kuis Pemahaman</h3>
+                <p>Uji kompetensi melalui kuis pilihan ganda interaktif.</p>
+            </div>
+            <button id="final-quiz-button" onclick="openQuiz()">Buka Kuis</button>
+        </div>
+        <div class="module-card">
+            <div>
+                <h3>Dashboard Progres Saya</h3>
+                <p>Lihat ringkasan progres belajar dan hasil kuis akun ini.</p>
+            </div>
+            <button onclick="window.location.href='dashboard-mentor.html'">Buka Progres</button>
+        </div>
+        <div id="mentor-dashboard-link" class="module-card hidden">
+            <div>
+                <h3>Dashboard Pendamping Lapangan</h3>
+                <p>Pantau progres modul dan nilai kuis seluruh petani.</p>
+            </div>
+            <button onclick="window.location.href='dashboard-lapangan.html'">Buka Dashboard Mentor</button>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        window.lmsReady.then(async signedInUser => {
+            if (!signedInUser) return;
+            try {
+                if (signedInUser.role === 'mentor') {
+                    document.getElementById('mentor-dashboard-link').classList.remove('hidden');
+                }
+
+                for (const moduleId of [1, 2, 3, 4]) {
+                    const button = document.getElementById(`module${moduleId}-button`);
+                    if (signedInUser.role === 'mentor') {
+                        button.disabled = false;
+                        button.textContent = 'Buka Modul';
+                        button.title = 'Akses penuh mentor lapangan';
+                        continue;
+                    }
+
+                    const availability = await getModuleAvailability(signedInUser.id, moduleId);
+                    if (availability.open) continue;
+                    button.disabled = true;
+                    button.textContent = 'Terkunci';
+                    button.title = availability.reason;
+
+                    if (moduleId > 1 && availability.opensAt) {
+                        const card = button.closest('.module-card');
+                        const cooldown = document.createElement('div');
+                        cooldown.className = 'cooldown-notice';
+                        cooldown.dataset.openTime = availability.opensAt;
+                        cooldown.innerHTML = '<strong>Cooldown pembukaan modul</strong><div class="cooldown-clock">Menghitung waktu...</div>';
+                        card.appendChild(cooldown);
+                    }
+                }
+
+                function updateCooldowns() {
+                    document.querySelectorAll('.cooldown-notice[data-open-time]').forEach(notice => {
+                        const remaining = new Date(notice.dataset.openTime).getTime() - Date.now();
+                        const clock = notice.querySelector('.cooldown-clock');
+                        if (remaining <= 0) {
+                            clock.textContent = 'Waktu pembukaan telah tiba. Muat ulang halaman.';
+                            return;
+                        }
+                        const totalSeconds = Math.floor(remaining / 1000);
+                        const days = Math.floor(totalSeconds / 86400);
+                        const hours = Math.floor((totalSeconds % 86400) / 3600);
+                        const minutes = Math.floor((totalSeconds % 3600) / 60);
+                        const seconds = totalSeconds % 60;
+                        clock.textContent = `${days} hari ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                    });
+                }
+                updateCooldowns();
+                setInterval(updateCooldowns, 1000);
+
+                if (signedInUser.role !== 'mentor') {
+                    const quizAvailability = await getFinalQuizAvailability(signedInUser.id);
+                    if (!quizAvailability.open) {
+                        const quizButton = document.getElementById('final-quiz-button');
+                        quizButton.disabled = true;
+                        quizButton.textContent = 'Kuis Terkunci';
+                        quizButton.title = quizAvailability.reason;
+                        const quizNotice = document.createElement('div');
+                        quizNotice.className = 'cooldown-notice';
+                        quizNotice.innerHTML = `<strong>Kuis belum dapat dibuka</strong><div class="cooldown-clock">${quizAvailability.reason}</div>`;
+                        quizButton.closest('.module-card').appendChild(quizNotice);
+                    }
+                }
+            } catch (error) {
+                console.error('Status pembelajaran tidak dapat dimuat:', error.message);
+                window.alert(error.message);
+            }
+        });
+    </script>
+    <script src="js/i18n.js"></script>
+</body>
+</html>

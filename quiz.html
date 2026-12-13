@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluasi Kuis & Pre-Test - LMS Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+        
+</head>
+<body data-page="quiz">
+
+    <header>
+        <h2>Evaluasi Pembelajaran (Kuis)</h2>
+        <div class="header-actions">
+            <span>Modul Pelatihan Mandiri</span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </header>
+
+    <div class="container">
+        <a href="index.html" class="back-btn">&larr; Kembali ke Peta Modul Utama</a>
+
+        <div id="question-manager" class="mentor-panel hidden">
+            <h1>Kelola Pertanyaan Kuis</h1>
+            <p>Tambahkan atau hapus pertanyaan untuk test awal setiap modul dan kuis pemahaman.</p>
+            <div class="form-group">
+                <label for="question-set">Pilih kuis</label>
+                <select id="question-set">
+                    <option value="final">Evaluasi Kuis Pemahaman</option>
+                    <option value="pretest-1">Test Awal Modul 1</option>
+                    <option value="pretest-2">Test Awal Modul 2</option>
+                    <option value="pretest-3">Test Awal Modul 3</option>
+                    <option value="pretest-4">Test Awal Modul 4</option>
+                </select>
+            </div>
+            <div id="managed-question-list" class="managed-question-list"></div>
+            <h2>Tambah pertanyaan</h2>
+            <form id="add-question-form">
+                <div class="form-group">
+                    <label for="new-question-text">Pertanyaan</label>
+                    <input id="new-question-text" type="text" required maxlength="500">
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label for="new-option-0">Pilihan A</label><input id="new-option-0" type="text" required maxlength="300"></div>
+                    <div class="form-group"><label for="new-option-1">Pilihan B</label><input id="new-option-1" type="text" required maxlength="300"></div>
+                    <div class="form-group"><label for="new-option-2">Pilihan C</label><input id="new-option-2" type="text" required maxlength="300"></div>
+                    <div class="form-group">
+                        <label for="new-question-answer">Jawaban benar</label>
+                        <select id="new-question-answer">
+                            <option value="0">Pilihan A</option>
+                            <option value="1">Pilihan B</option>
+                            <option value="2">Pilihan C</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Tambahkan Pertanyaan</button>
+                <div id="question-manager-feedback" class="feedback hidden" role="status"></div>
+            </form>
+        </div>
+
+        <div id="quiz-view">
+            <h1 id="quiz-title">Kuis Pemahaman Modul</h1>
+            <p id="quiz-description">Jawablah semua pertanyaan dengan memilih satu jawaban yang paling tepat.</p>
+            <hr style="margin-bottom: 2rem; border: 0; border-top: 1px solid #eee;">
+            <div id="question-list"></div>
+            <button class="submit-quiz" onclick="evaluateQuiz()">Kirim Jawaban & Lihat Skor</button>
+        </div>
+
+        <!-- Tampilan Hasil Skor (FR-07) -->
+        <div id="result-view" class="result-box hidden">
+            <h2>Evaluasi Selesai!</h2>
+            <p>Perolehan skor akhir kuis pemahaman Anda:</p>
+            <div class="score-display" id="final-score">0 / 100</div>
+            <p id="result-message">Kerja bagus!</p>
+            <div id="answer-review"></div>
+            <button class="submit-quiz" onclick="location.reload()" style="background-color: #757575; margin-top: 1rem;">Ulangi Kuis</button>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/quiz.js"></script>
+</body> 
+</html> 

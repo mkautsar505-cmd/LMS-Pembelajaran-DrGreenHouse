@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login LMS Dr. GreenHouse</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="login">
+    <header>
+        <h2>LMS Pelatihan Mandiri Dr. GreenHouse</h2>
+        <div class="header-actions">
+            <span>Akses Petani & Mentor Lapangan</span>
+            <select id="language-select" class="language-select" aria-label="Pilih bahasa">
+                <option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+    </header>
+
+    <main class="container login-container">
+        <aside class="login-brand" aria-label="Tentang LMS">
+            <span class="login-eyebrow">LMS DR. GREENHOUSE</span>
+            <h1>Belajar sistem GreenHouse, satu langkah lebih percaya diri.</h1>
+            <p>Materi mandiri, simulasi praktik, dan pendampingan lapangan dalam satu ruang belajar.</p>
+            <div class="login-brand-points">
+                <span>Materi bertahap</span>
+                <span>Praktik interaktif</span>
+                <span>Pantau progres</span>
+            </div>
+        </aside>
+
+        <section class="login-panel">
+            <h2>Selamat datang</h2>
+            <p>Masuk untuk membuka ruang belajar atau dashboard pendamping lapangan.</p>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">Nama pengguna</label>
+                    <input id="username" name="username" type="text" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Kata sandi</label>
+                    <input id="password" name="password" type="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit">Masuk</button>
+                <div id="login-error" class="feedback error hidden" role="alert">Nama pengguna atau kata sandi tidak sesuai.</div>
+            </form>
+
+            <section class="demo-accounts" aria-label="Akun demo">
+                <h3>Akun demo</h3>
+                <p><strong>Petani:</strong> petani1 / petani2 / petani3 · <code>tani123</code></p>
+                <p><strong>Mentor:</strong> mentor · <code>mentor123</code></p>
+                <p class="prototype-note">Akun demo khusus prototipe lokal.</p>
+            </section>
+        </section>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/i18n.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const username = document.getElementById('username').value.trim().toLowerCase();
+            const password = document.getElementById('password').value;
+            const loginError = document.getElementById('login-error');
+            loginError.classList.add('hidden');
+            try {
+                const result = await window.lmsApi.login({ username, password });
+                window.location.href = result.user.role === 'mentor' ? 'dashboard-lapangan.html' : 'index.html';
+            } catch (error) {
+                document.getElementById('login-error').classList.remove('hidden');
+                loginError.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>

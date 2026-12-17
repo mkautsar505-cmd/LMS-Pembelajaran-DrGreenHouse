@@ -1230,6 +1230,49 @@ tr:hover {
     text-align: center;
 }
 
+.lesson-material {
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+    border: 1px solid #dbe7dc;
+    border-left: 4px solid #78b887;
+    border-radius: 12px;
+    background: #f7faf6;
+}
+
+.lesson-material > h3 {
+    margin-bottom: 0.6rem;
+    font-size: 1.2rem;
+}
+
+.lesson-material .lesson-introduction {
+    margin: 0;
+    color: var(--text-color);
+}
+
+.lesson-section {
+    margin-top: 1.1rem;
+}
+
+.lesson-section h4 {
+    margin: 0 0 0.4rem;
+    color: var(--primary-dark);
+    font-size: 1rem;
+}
+
+.lesson-section p {
+    margin: 0.4rem 0;
+}
+
+.lesson-section ul,
+.lesson-section ol {
+    margin: 0.45rem 0 0;
+    padding-left: 1.4rem;
+}
+
+.lesson-section li + li {
+    margin-top: 0.35rem;
+}
+
 .media-container p {
     margin: 0.25rem 0 0.5rem;
 }
@@ -2158,12 +2201,17 @@ body[data-page="quiz"] .result-box {
     .content-section,
     .simulation-box,
     .sim-panel,
+    .lesson-material,
     .mentor-panel,
     .mentor-note-history {
         margin-top: 0.75rem;
         margin-bottom: 0.75rem;
         padding: 0.85rem;
         border-radius: 10px;
+    }
+
+    .lesson-section {
+        margin-top: 0.85rem;
     }
 
     .header-banner {

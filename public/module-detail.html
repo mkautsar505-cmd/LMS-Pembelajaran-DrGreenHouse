@@ -27,10 +27,7 @@
             <h2 id="page-title">Memuat Judul Modul...</h2>
             <p id="page-desc">Memuat deskripsi singkat materi pembelajaran berbahasa sehari-hari...</p>
             
-            <div class="media-container">
-                <p>📺 [ Pemutar Video / Slide Ringkas Durasi ± 3 Menit ]</p>
-                <small style="color: #b0bec5;">Materi disampaikan menggunakan bahasa sehari-hari dengan penjelasan istilah teknis sederhana.</small>
-            </div>
+            <div class="lesson-material" id="module-material-content"></div>
         </div>
 
         <!-- BAGIAN 2: PRAKTIKUM BERSKENARIO PADA SIMULASI (FR-04, FR-05) -->
@@ -51,23 +48,11 @@
         </div>
     </div>
 
-<div class="header-banner brand-text" style="text-align: center; margin-bottom: 1.5rem;">
-    <h1>Dr. GreenHouse</h1>
-    <h2>Pelatihan Mandiri Platform</h2>
-</div>
-
-    <!-- Penempatan pemutar video responsif di dalam berkas module-detail.html -->
-<div class="media-container" style="background-color: #000; padding: 0; border-radius: 8px; overflow: hidden;">
-    <video controls width="100%" style="display: block; max-height: 400px;">
-        <source src="assets/videos/modul-1-navigasi.mp4" type="video/mp4">
-        Maaf, peramban web (*browser*) Anda tidak mendukungan pemutaran video HTML5.
-    </video>
-</div>
-
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/i18n.js"></script>
     <script src="js/app.js"></script>
+    <script src="js/module-content.js"></script>
     <script>
         // Menangkap parameter ID Modul dari URL (Contoh: module-detail.html?id=2)
         const urlParams = new URLSearchParams(window.location.search);
@@ -103,6 +88,45 @@
                 '"': '&quot;',
                 "'": '&#39;'
             })[character]);
+        }
+
+        function renderModuleLesson(lesson) {
+            const material = document.getElementById('module-material-content');
+            const title = document.createElement('h3');
+            title.textContent = lesson.title;
+            material.appendChild(title);
+
+            const introduction = document.createElement('p');
+            introduction.className = 'lesson-introduction';
+            introduction.textContent = lesson.introduction;
+            material.appendChild(introduction);
+
+            lesson.sections.forEach(sectionData => {
+                const section = document.createElement('section');
+                section.className = 'lesson-section';
+
+                const sectionTitle = document.createElement('h4');
+                sectionTitle.textContent = sectionData.title;
+                section.appendChild(sectionTitle);
+
+                (sectionData.paragraphs || []).forEach(text => {
+                    const paragraph = document.createElement('p');
+                    paragraph.textContent = text;
+                    section.appendChild(paragraph);
+                });
+
+                if (sectionData.items && sectionData.items.length) {
+                    const list = document.createElement(sectionData.ordered ? 'ol' : 'ul');
+                    sectionData.items.forEach(text => {
+                        const item = document.createElement('li');
+                        item.textContent = text;
+                        list.appendChild(item);
+                    });
+                    section.appendChild(list);
+                }
+
+                material.appendChild(section);
+            });
         }
 
         window.lmsReady.then(async currentModuleUser => {
@@ -172,6 +196,9 @@
             titleElem.innerText = "Modul 4: Pengelolaan Biaya Operasional";
             descElem.innerText = "Materi Singkat: Catat dan lacak pengeluaran greenhouse berdasarkan siklus tanam agar biaya operasional lebih mudah dipantau.";
             }
+
+            const moduleLesson = window.LMS_MODULE_LESSONS[moduleId];
+            if (moduleLesson) renderModuleLesson(moduleLesson);
 
             const arcadeSimulation = arcadeSimulations[moduleId];
             if (arcadeSimulation) {

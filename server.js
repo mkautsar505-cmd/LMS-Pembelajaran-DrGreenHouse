@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const pool = require('./server/db');
-const { translateTextsToEnglish } = require('./server/quiz-translations');
+const { translateTextsToEnglishOrFallback } = require('./server/quiz-translations');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -266,8 +266,24 @@ function toQuestion(row, includeAnswer) {
     return question;
 }
 
+function applyQuestionTranslations(rows, translationsById) {
+    return rows.map(row => {
+        const translation = translationsById.get(String(row.question_id));
+        if (!translation) return row;
+        return {
+            ...row,
+            question_text: translation.question_text,
+            option_a: translation.option_a,
+            option_b: translation.option_b,
+            option_c: translation.option_c
+        };
+    });
+}
+
 async function localizeQuestionRows(rows, language) {
-    if (language !== 'en' || !rows.length) return rows;
+    if (language !== 'en' || !rows.length) {
+        return { rows, translationWarning: null };
+    }
 
     const questionIds = rows.map(row => row.question_id);
     const cachedResult = await pool.query(
@@ -288,7 +304,15 @@ async function localizeQuestionRows(rows, language) {
             row.option_b,
             row.option_c
         ]);
-        const translatedTexts = await translateTextsToEnglish(sourceTexts);
+        const result = await translateTextsToEnglishOrFallback(sourceTexts);
+        if (!result.translated) {
+            console.warn('English quiz translations are unavailable; original questions will be shown.');
+            return {
+                rows: applyQuestionTranslations(rows, translationsById),
+                translationWarning: 'Terjemahan Inggris belum tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.'
+            };
+        }
+        const translatedTexts = result.texts;
         const client = await pool.connect();
         try {
             await client.query('BEGIN');
@@ -327,16 +351,10 @@ async function localizeQuestionRows(rows, language) {
         }
     }
 
-    return rows.map(row => {
-        const translation = translationsById.get(String(row.question_id));
-        return {
-            ...row,
-            question_text: translation.question_text,
-            option_a: translation.option_a,
-            option_b: translation.option_b,
-            option_c: translation.option_c
-        };
-    });
+    return {
+        rows: applyQuestionTranslations(rows, translationsById),
+        translationWarning: null
+    };
 }
 
 async function loadNotes(userId, moduleId) {
@@ -706,7 +724,8 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
          ORDER BY question_order`,
         [quizSet.quiz_set_id]
     );
-    const localizedQuestions = await localizeQuestionRows(result.rows, language);
+    const localized = await localizeQuestionRows(result.rows, language);
+    const includeAnswers = req.user.role === 'mentor' && req.query.includeAnswers === 'true';
     res.json({
         quiz: {
             key: quizSet.set_key,
@@ -714,7 +733,8 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
             moduleId: quizSet.module_id,
             passingScore: quizSet.passing_score
         },
-        questions: localizedQuestions.map(row => toQuestion(row, req.user.role === 'mentor'))
+        questions: localized.rows.map(row => toQuestion(row, includeAnswers)),
+        translationWarning: localized.translationWarning
     });
 }));
 

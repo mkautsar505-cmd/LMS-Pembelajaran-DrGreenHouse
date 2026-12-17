@@ -238,6 +238,12 @@ input:focus, select:focus {
     border: 1px solid #EF9A9A;
 }
 
+.warning {
+    background-color: #FFF4CE;
+    color: #664D03;
+    border: 1px solid #E6B23C;
+}
+
 /* Kartu Soal Kuis */
 .question-card {
     background-color: #FAFAFA;

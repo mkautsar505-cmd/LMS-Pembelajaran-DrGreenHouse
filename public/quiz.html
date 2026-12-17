@@ -22,8 +22,10 @@
 
     <div class="container">
         <a href="index.html" class="back-btn">&larr; Kembali ke Peta Modul Utama</a>
+        <div id="quiz-translation-warning" class="feedback warning hidden" role="status"></div>
 
         <div id="question-manager" class="mentor-panel hidden">
+            <a href="quiz.html" class="back-btn">&larr; Kembali ke Kuis</a>
             <h1>Kelola Pertanyaan Kuis</h1>
             <p>Tambahkan atau hapus pertanyaan untuk test awal setiap modul dan kuis pemahaman.</p>
             <p class="prototype-note">Tulis soal dalam Bahasa Indonesia. Saat versi Inggris diminta, teks soal dan pilihan dikirim ke Google Cloud Translation dan hasilnya disimpan untuk penggunaan berikutnya.</p>
@@ -65,6 +67,7 @@
         <div id="quiz-view">
             <h1 id="quiz-title">Kuis Pemahaman Modul</h1>
             <p id="quiz-description">Jawablah semua pertanyaan dengan memilih satu jawaban yang paling tepat.</p>
+            <a id="manage-question-link" href="quiz.html?mode=manage" class="back-btn hidden">Kelola Pertanyaan Kuis</a>
             <hr style="margin-bottom: 2rem; border: 0; border-top: 1px solid #eee;">
             <div id="question-list"></div>
             <button class="submit-quiz" onclick="evaluateQuiz()">Kirim Jawaban & Lihat Skor</button>

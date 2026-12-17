@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { translateTextsToEnglish } = require('../server/quiz-translations');
+const {
+    translateTextsToEnglish,
+    translateTextsToEnglishOrFallback
+} = require('../server/quiz-translations');
 
 test('translates Indonesian question text in a batch and decodes HTML entities', async () => {
     let requestBody;
@@ -40,6 +43,23 @@ test('reports when the Google Translation API key is missing', async () => {
         translateTextsToEnglish(['Pertanyaan'], { apiKey: '' }),
         { status: 503, message: /GOOGLE_TRANSLATE_API_KEY/ }
     );
+});
+
+test('keeps the original questions available when English translation is unavailable', async () => {
+    const source = ['Pertanyaan kuis', 'Pilihan jawaban'];
+    const result = await translateTextsToEnglishOrFallback(source, { apiKey: '' });
+
+    assert.deepEqual(result, { texts: source, translated: false });
+});
+
+test('falls back to original questions when the translation provider rejects a request', async () => {
+    const source = ['Pertanyaan kuis'];
+    const result = await translateTextsToEnglishOrFallback(source, {
+        apiKey: 'invalid-key',
+        fetchImpl: async () => ({ ok: false, status: 403 })
+    });
+
+    assert.deepEqual(result, { texts: source, translated: false });
 });
 
 test('splits large question sets into Google API request-size-safe batches', async () => {

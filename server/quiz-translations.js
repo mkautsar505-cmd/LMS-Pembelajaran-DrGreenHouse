@@ -92,4 +92,16 @@ async function translateTextsToEnglish(texts, options) {
     return translations;
 }
 
-module.exports = { translateTextsToEnglish };
+async function translateTextsToEnglishOrFallback(texts, options) {
+    try {
+        return {
+            texts: await translateTextsToEnglish(texts, options),
+            translated: true
+        };
+    } catch (error) {
+        if (error.status !== 502 && error.status !== 503) throw error;
+        return { texts, translated: false };
+    }
+}
+
+module.exports = { translateTextsToEnglish, translateTextsToEnglishOrFallback };

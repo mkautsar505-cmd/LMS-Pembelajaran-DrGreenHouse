@@ -199,7 +199,10 @@ const ENGLISH_TRANSLATIONS = {
         'The translation service returned an invalid response.',
     'Layanan terjemahan mengirim hasil yang tidak lengkap.':
         'The translation service returned an incomplete result.',
+    'Terjemahan Inggris belum tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.':
+        'English translations are unavailable. Untranslated questions are still displayed in Indonesian.',
     'Bahasa kuis tidak didukung.': 'The quiz language is not supported.',
+    '← Kembali ke Kuis': '← Back to Quiz',
     'Hapus': 'Delete',
     'Kuis harus memiliki sedikitnya satu pertanyaan.': 'A quiz must contain at least one question.',
     'Hapus pertanyaan ini?': 'Delete this question?',
@@ -471,7 +474,8 @@ const ENGLISH_TRANSLATION_RULES = [
     [/^Jadwal Modul: (.+)$/, 'Module schedule: $1'],
     [/^(\d+) dari (\d+) modul$/, '$1 of $2 modules'],
     [/^Kuis Pemahaman (\d+) Soal$/, 'Comprehension Quiz — $1 Questions'],
-    [/^(Benar|Salah) — Soal (\d+)$/, '$1 — Question $2'],
+    [/^Benar — Soal (\d+)$/, 'Correct — Question $1'],
+    [/^Salah — Soal (\d+)$/, 'Incorrect — Question $1'],
     [/^Jawaban Anda: (.+)$/, 'Your answer: $1'],
     [/^Jawaban benar: (.+)$/, 'Correct answer: $1'],
     [/^(.+) telah menyelesaikan Modul (\d+)\.$/, '$1 completed Module $2.'],

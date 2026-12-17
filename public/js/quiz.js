@@ -17,9 +17,18 @@ function escapeHTML(value) {
     })[character]);
 }
 
-async function loadQuestions(setKey, language) {
-    const result = await window.lmsApi.questions(setKey, language || window.getLmsLanguage());
-    return result.questions;
+async function loadQuestions(setKey, language, includeAnswers) {
+    return window.lmsApi.questions(
+        setKey,
+        language || window.getLmsLanguage(),
+        includeAnswers
+    );
+}
+
+function showQuizTranslationWarning(message) {
+    const warning = document.getElementById('quiz-translation-warning');
+    warning.textContent = message ? window.translateLmsText(message) : '';
+    warning.classList.toggle('hidden', !message);
 }
 
 async function renderQuiz() {
@@ -29,9 +38,11 @@ async function renderQuiz() {
         return selected ? selected.value : null;
     });
     const language = window.getLmsLanguage();
-    const questions = await loadQuestions(activeSetKey, language);
+    const result = await loadQuestions(activeSetKey, language);
     if (renderSequence !== questionRenderSequence) return;
+    const questions = result.questions;
     activeQuestions = questions;
+    showQuizTranslationWarning(result.translationWarning);
     document.getElementById('quiz-title').textContent = isPretest
         ? `Test Awal Modul ${pretestModule}`
         : 'Kuis Pemahaman';
@@ -115,8 +126,10 @@ async function renderQuestionManager() {
     const setKey = document.getElementById('question-set').value;
     const language = window.getLmsLanguage();
     const list = document.getElementById('managed-question-list');
-    const questions = await loadQuestions(setKey, language);
+    const result = await loadQuestions(setKey, language, true);
     if (renderSequence !== managerRenderSequence) return;
+    const questions = result.questions;
+    showQuizTranslationWarning(result.translationWarning);
     list.innerHTML = questions.map((question, index) => `
         <div class="managed-question-item">
             <p><strong>${index + 1}. ${escapeHTML(question.text)}</strong><br>
@@ -132,29 +145,34 @@ async function renderQuestionManager() {
 async function initializeQuiz() {
     const user = await window.lmsReady;
     if (!user) return;
+    const isQuestionManager = user.role === 'mentor' && quizParams.get('mode') === 'manage';
 
     document.addEventListener('lms-language-change', async () => {
         try {
-            if (user.role === 'mentor') {
-                if (!document.getElementById('question-manager').classList.contains('hidden')) {
-                    await renderQuestionManager();
-                }
+            if (isQuestionManager) {
+                await renderQuestionManager();
                 return;
             }
             if (lastQuizResult) {
-                activeQuestions = await loadQuestions(activeSetKey, window.getLmsLanguage());
+                const result = await loadQuestions(activeSetKey, window.getLmsLanguage());
+                activeQuestions = result.questions;
+                showQuizTranslationWarning(result.translationWarning);
                 renderAnswerReview(lastQuizResult);
                 return;
             }
             await renderQuiz();
         } catch (error) {
             console.error('Soal kuis tidak dapat diterjemahkan:', error.message);
-            if (user.role === 'mentor') showQuestionManagerFeedback(error.message, false);
+            if (isQuestionManager) showQuestionManagerFeedback(error.message, false);
             else alert(error.message);
         }
     });
 
     if (user.role === 'mentor') {
+        document.getElementById('manage-question-link').classList.remove('hidden');
+    }
+
+    if (isQuestionManager) {
         document.getElementById('quiz-view').classList.add('hidden');
         document.getElementById('question-manager').classList.remove('hidden');
         document.getElementById('question-set').addEventListener('change', () => {
@@ -164,7 +182,8 @@ async function initializeQuiz() {
             const button = event.target.closest('.delete-question-button');
             if (!button) return;
             const setKey = document.getElementById('question-set').value;
-            const questions = await loadQuestions(setKey);
+            const result = await loadQuestions(setKey, undefined, true);
+            const questions = result.questions;
             if (questions.length <= 1) {
                 showQuestionManagerFeedback('Kuis harus memiliki sedikitnya satu pertanyaan.', false);
                 return;

@@ -56,8 +56,12 @@
         },
         notifications: () => request('/api/notifications'),
         markNotificationsRead: () => request('/api/notifications/read', json('PATCH', {})),
-        questions: (setKey, language) => {
-            const query = language ? `?language=${encodeURIComponent(language)}` : '';
+        questions: (setKey, language, includeAnswers) => {
+            const params = new URLSearchParams();
+            if (language) params.set('language', language);
+            if (includeAnswers) params.set('includeAnswers', 'true');
+            const queryString = params.toString();
+            const query = queryString ? `?${queryString}` : '';
             return request(`/api/quizzes/${encodeURIComponent(setKey)}${query}`);
         },
         addQuestion: (setKey, question) =>

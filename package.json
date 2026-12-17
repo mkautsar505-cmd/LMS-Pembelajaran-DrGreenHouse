@@ -10,7 +10,8 @@
     "test": "node --test",
     "netlify:build": "node scripts/netlify-build.js",
     "create:mentor": "node scripts/create-mentor.js",
-    "migrate:quiz-translations": "node scripts/migrate-quiz-translations.js"
+    "migrate:quiz-translations": "node scripts/migrate-quiz-translations.js",
+    "migrate:posttests": "node scripts/migrate-posttests.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

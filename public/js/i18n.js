@@ -47,6 +47,8 @@ const ENGLISH_TRANSLATIONS = {
     'Modul': 'Module',
     'Status': 'Status',
     'Nilai Test Awal': 'Pre-Test Scores',
+    'Nilai Post-test': 'Post-Test Scores',
+    'Nilai post-test:': 'Post-test score:',
     'Belum dikerjakan': 'Not attempted',
     'Selesai': 'Completed',
     'Belum selesai': 'Not completed',
@@ -141,8 +143,18 @@ const ENGLISH_TRANSLATIONS = {
         'Follow the interactive demonstration. When finished, mark the practice complete to save your module progress.',
     'Maaf, peramban web (*browser*) Anda tidak mendukungan pemutaran video HTML5.': 'Sorry, your browser does not support HTML5 video playback.',
     'Test Awal': 'Pre-Test',
+    'Post-test': 'Post-Test',
     'Uji pemahaman awal dengan 5 soal sebelum memulai materi.': 'Answer 5 questions to check your understanding before starting the lesson.',
     'Mulai Test Awal': 'Start Pre-Test',
+    'Kerjakan setelah menyelesaikan praktikum untuk mengukur pemahaman akhir modul.':
+        'Complete this after the practice to check your understanding of the module.',
+    'Selesaikan praktikum terlebih dahulu untuk membuka post-test.':
+        'Complete the practice first to unlock the post-test.',
+    'Praktikum selesai. Post-test dapat dikerjakan.':
+        'Practice complete. The post-test is available.',
+    'Post-test tersedia untuk mentor.':
+        'The post-test is available to mentors.',
+    'Mulai Post-test': 'Start Post-Test',
     'Simulasi Dr. GreenHouse': 'Dr. GreenHouse Simulation',
     'Mode Latihan (Sandbox)': 'Practice Mode (Sandbox)',
     'Praktikum Lapangan Terpandu': 'Guided Field Practice',
@@ -166,7 +178,8 @@ const ENGLISH_TRANSLATIONS = {
     'Evaluasi Pembelajaran (Kuis)': 'Learning Evaluation (Quiz)',
     'Modul Pelatihan Mandiri': 'Self-Paced Training Module',
     'Kelola Pertanyaan Kuis': 'Manage Quiz Questions',
-    'Tambahkan atau hapus pertanyaan untuk test awal setiap modul dan kuis pemahaman.': 'Add or remove questions from each module pre-test and the comprehension quiz.',
+    'Tambahkan atau hapus pertanyaan untuk test awal, post-test setiap modul, dan kuis pemahaman.':
+        'Add or remove questions from each module pre-test and post-test, and the comprehension quiz.',
     'Tulis soal dalam Bahasa Indonesia. Saat versi Inggris diminta, teks soal dan pilihan dikirim ke Google Cloud Translation dan hasilnya disimpan untuk penggunaan berikutnya.':
         'Write questions in Indonesian. When the English version is requested, question and option text is sent to Google Cloud Translation and the result is saved for future use.',
     'Pilih kuis': 'Choose a quiz',
@@ -448,6 +461,7 @@ const ENGLISH_TRANSLATION_RULES = [
     [/^(\d+)% Selesai$/, '$1% Complete'],
     [/^(\d+) dari (\d+)$/, '$1 of $2'],
     [/^Test Awal Modul (\d+)$/, 'Module $1 Pre-Test'],
+    [/^Post-test Modul (\d+)$/, 'Module $1 Post-Test'],
     [/^Modul (\d+)$/, 'Module $1'],
     [/^Modul (\d+): (Orientasi dan Navigasi)$/, 'Module $1: Orientation and Navigation'],
     [/^Modul (\d+): (Log Aktivitas)$/, 'Module $1: Activity Log'],
@@ -464,6 +478,8 @@ const ENGLISH_TRANSLATION_RULES = [
     [/^Selesaikan seluruh rangkaian modul terlebih dahulu\. Modul belum selesai: (.+)\.$/, 'Complete all modules first. Modules remaining: $1.'],
     [/^Silakan jawab soal nomor (\d+) terlebih dahulu\.$/, 'Please answer question $1 first.'],
     [/^Jawablah (\d+) soal untuk mengukur pemahaman awal sebelum memulai modul\.$/, 'Answer $1 questions to check your understanding before starting the module.'],
+    [/^Jawablah (\d+) soal untuk mengukur pemahaman setelah menyelesaikan praktikum Modul (\d+)\.$/, 'Answer $1 questions to check your understanding after completing Module $2 practice.'],
+    [/^Selesaikan praktikum Modul (\d+) terlebih dahulu untuk membuka post-test\.$/, 'Complete Module $1 practice first to unlock the post-test.'],
     [/^Jawablah (\d+) soal untuk mendapatkan nilai akhir hingga 100\.$/, 'Answer $1 questions to earn a final score out of 100.'],
     [/^(\d+) hari (.+)$/, '$1 days $2'],
     [/^(\d+) baru$/, '$1 new'],

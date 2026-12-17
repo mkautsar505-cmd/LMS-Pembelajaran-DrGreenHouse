@@ -1,7 +1,12 @@
 const quizParams = new URLSearchParams(window.location.search);
 const isPretest = quizParams.get('mode') === 'pretest';
-const pretestModule = Number(quizParams.get('module')) || 1;
-const activeSetKey = isPretest ? `pretest-${pretestModule}` : 'final';
+const isPosttest = quizParams.get('mode') === 'posttest';
+const quizModule = Number(quizParams.get('module')) || 1;
+const activeSetKey = isPretest
+    ? `pretest-${quizModule}`
+    : isPosttest
+        ? `posttest-${quizModule}`
+        : 'final';
 let activeQuestions = [];
 let lastQuizResult = null;
 let questionRenderSequence = 0;
@@ -44,11 +49,15 @@ async function renderQuiz() {
     activeQuestions = questions;
     showQuizTranslationWarning(result.translationWarning);
     document.getElementById('quiz-title').textContent = isPretest
-        ? `Test Awal Modul ${pretestModule}`
-        : 'Kuis Pemahaman';
+        ? `Test Awal Modul ${quizModule}`
+        : isPosttest
+            ? `Post-test Modul ${quizModule}`
+            : 'Kuis Pemahaman';
     document.getElementById('quiz-description').textContent = isPretest
         ? `Jawablah ${activeQuestions.length} soal untuk mengukur pemahaman awal sebelum memulai modul.`
-        : `Jawablah ${activeQuestions.length} soal untuk mendapatkan nilai akhir hingga 100.`;
+        : isPosttest
+            ? `Jawablah ${activeQuestions.length} soal untuk mengukur pemahaman setelah menyelesaikan praktikum Modul ${quizModule}.`
+            : `Jawablah ${activeQuestions.length} soal untuk mendapatkan nilai akhir hingga 100.`;
 
     document.getElementById('question-list').innerHTML = activeQuestions.length
         ? activeQuestions.map((question, questionIndex) =>

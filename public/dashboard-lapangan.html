@@ -382,6 +382,7 @@
                             <p>${escapeHTML(farmer.greenhouse)}</p>
                             <ul>${LMS_MODULES.map(module => `<li>Modul ${module.id}: ${escapeHTML(module.title)} — <strong>${progress[module.key] ? 'Selesai' : 'Belum selesai'}</strong></li>`).join('')}</ul>
                             <p>Test awal: ${LMS_MODULES.map(module => `M${module.id} ${progress[`pretestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`pretestM${module.id}`]} / 100`}`).join(' · ')}</p>
+                            <p>Nilai post-test: ${LMS_MODULES.map(module => `M${module.id} ${progress[`posttestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`posttestM${module.id}`]} / 100`}`).join(' · ')}</p>
                             <p>Skor kuis akhir: <strong>${progress.quizScore === null ? 'Belum ada' : `${progress.quizScore} / 100`}</strong></p>
                             <p>Jadwal modul: ${LMS_MODULES.slice(1).map(module => `M${module.id}: ${formatOpenTime(schedules[module.id])}`).join(' · ')}</p>
                             <div class="form-group">

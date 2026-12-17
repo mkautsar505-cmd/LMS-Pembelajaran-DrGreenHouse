@@ -46,6 +46,15 @@
                 <div id="sim-feedback"></div>
             </div>
         </div>
+
+        <div class="module-card posttest-card">
+            <div>
+                <h3 id="posttest-title">Post-test Modul</h3>
+                <p>Kerjakan setelah menyelesaikan praktikum untuk mengukur pemahaman akhir modul.</p>
+                <p id="posttest-status" role="status">Selesaikan praktikum terlebih dahulu untuk membuka post-test.</p>
+            </div>
+            <button id="posttest-button" type="button" disabled>Mulai Post-test</button>
+        </div>
     </div>
 
     <script src="js/api.js"></script>
@@ -58,6 +67,38 @@
         const urlParams = new URLSearchParams(window.location.search);
         const moduleId = parseInt(urlParams.get('id')) || 1;
         let renderedModuleLesson = null;
+        let moduleIsMentor = false;
+
+        function setPosttestAvailability(isAvailable, statusMessage) {
+            const button = document.getElementById('posttest-button');
+            button.disabled = !isAvailable;
+            document.getElementById('posttest-status').textContent = statusMessage ||
+                (isAvailable
+                    ? 'Praktikum selesai. Post-test dapat dikerjakan.'
+                    : 'Selesaikan praktikum terlebih dahulu untuk membuka post-test.');
+        }
+
+        async function loadPosttestAvailability(user) {
+            if (user.role === 'mentor') {
+                setPosttestAvailability(true, 'Post-test tersedia untuk mentor.');
+                return;
+            }
+            try {
+                const progress = await window.lmsApi.progress(user.id);
+                setPosttestAvailability(Boolean(progress[`m${moduleId}`]));
+            } catch (error) {
+                console.error('Status post-test tidak dapat dimuat:', error.message);
+                setPosttestAvailability(false, error.message);
+            }
+        }
+
+        document.getElementById('posttest-title').textContent = `Post-test Modul ${moduleId}`;
+        document.getElementById('posttest-button').addEventListener('click', () => {
+            if (!document.getElementById('posttest-button').disabled) {
+                window.location.href = `quiz.html?mode=posttest&module=${moduleId}`;
+            }
+        });
+
         const arcadeSimulations = {
             1: {
                 title: 'Orientasi dan Navigasi',
@@ -140,6 +181,7 @@
 
         window.lmsReady.then(async currentModuleUser => {
             if (!currentModuleUser) return;
+            moduleIsMentor = currentModuleUser.role === 'mentor';
             if (currentModuleUser.role !== 'mentor') {
                 const availability = await getModuleAvailability(currentModuleUser.id, moduleId);
                 if (!availability.open) {
@@ -148,6 +190,7 @@
                     return;
                 }
             }
+            await loadPosttestAvailability(currentModuleUser);
 
             const noteTargetUserId = currentModuleUser.role === 'mentor'
                 ? urlParams.get('farmer')
@@ -242,6 +285,7 @@
             try {
                 await completeModule(`m${mod}`, window.lmsTargetUserId);
                 feedback.innerHTML = '<div class="feedback success">Praktikum selesai. Progres modul berhasil disimpan.</div>';
+                if (!moduleIsMentor) setPosttestAvailability(true);
             } catch (error) {
                 console.error('Progres praktikum tidak dapat disimpan:', error.message);
                 feedback.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;

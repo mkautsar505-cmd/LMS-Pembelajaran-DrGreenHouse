@@ -6,6 +6,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const pool = require('./server/db');
 const { translateTextsToEnglishOrFallback } = require('./server/quiz-translations');
+const { isPracticeComplete } = require('./server/quiz-access');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -187,7 +188,7 @@ async function loadProgress(userId) {
     });
 
     const results = await pool.query(
-        `SELECT qs.set_key, qs.module_id, qr.score, qr.answers_json
+        `SELECT qs.set_key, qs.quiz_type, qs.module_id, qr.score, qr.answers_json
          FROM quiz_results qr
          JOIN quiz_sets qs ON qs.quiz_set_id = qr.quiz_set_id
          WHERE qr.user_id = $1`,
@@ -200,6 +201,9 @@ async function loadProgress(userId) {
         } else if (row.quiz_type === 'pretest' || row.set_key.startsWith('pretest-')) {
             progress[`pretestM${row.module_id}`] = row.score;
             progress[`pretestAnswersM${row.module_id}`] = row.answers_json;
+        } else if (row.quiz_type === 'posttest') {
+            progress[`posttestM${row.module_id}`] = row.score;
+            progress[`posttestAnswersM${row.module_id}`] = row.answers_json;
         }
     });
     return progress;
@@ -245,6 +249,12 @@ async function checkFinalQuizAvailability(userId) {
             reason: `Selesaikan seluruh rangkaian modul terlebih dahulu. Modul belum selesai: ${incomplete.join(', ')}.`
         }
         : { open: true, reason: 'Seluruh rangkaian modul telah selesai.' };
+}
+
+async function ensurePosttestAvailable(userId, moduleId) {
+    if (!await isPracticeComplete(pool, userId, moduleId)) {
+        throw httpError(403, `Selesaikan praktikum Modul ${moduleId} terlebih dahulu untuk membuka post-test.`);
+    }
 }
 
 async function getQuizSet(setKey) {
@@ -713,6 +723,9 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
     const quizSet = await getQuizSet(req.params.setKey);
     const language = req.query.language || 'id';
     if (!['id', 'en'].includes(language)) throw httpError(400, 'Bahasa kuis tidak didukung.');
+    if (quizSet.quiz_type === 'posttest' && req.user.role !== 'mentor') {
+        await ensurePosttestAvailable(req.user.user_id, quizSet.module_id);
+    }
     if (quizSet.set_key === 'final' && req.user.role !== 'mentor') {
         const availability = await checkFinalQuizAvailability(req.user.user_id);
         if (!availability.open) throw httpError(403, availability.reason);
@@ -788,6 +801,9 @@ app.delete('/api/quiz-questions/:questionId', requireMentor, asyncRoute(async (r
 
 app.post('/api/quizzes/:setKey/submit', requireAuth, asyncRoute(async (req, res) => {
     const quizSet = await getQuizSet(req.params.setKey);
+    if (quizSet.quiz_type === 'posttest' && req.user.role !== 'mentor') {
+        await ensurePosttestAvailable(req.user.user_id, quizSet.module_id);
+    }
     if (quizSet.set_key === 'final' && req.user.role !== 'mentor') {
         const availability = await checkFinalQuizAvailability(req.user.user_id);
         if (!availability.open) throw httpError(403, availability.reason);

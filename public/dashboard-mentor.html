@@ -54,6 +54,10 @@
                     <div class="stats-grid">
                         ${LMS_MODULES.map(module => `<div class="stat-card"><h3>Modul ${module.id}</h3><div class="stat-number">${progress[`pretestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`pretestM${module.id}`]} / 100`}</div></div>`).join('')}
                     </div>
+                    <h2>Nilai Post-test</h2>
+                    <div class="stats-grid">
+                        ${LMS_MODULES.map(module => `<div class="stat-card"><h3>Modul ${module.id}</h3><div class="stat-number">${progress[`posttestM${module.id}`] === undefined ? 'Belum dikerjakan' : `${progress[`posttestM${module.id}`]} / 100`}</div></div>`).join('')}
+                    </div>
                 `);
                 document.getElementById('farmer-progress-rows').innerHTML = LMS_MODULES.map(module =>
                     `<tr><td>Modul ${module.id}: ${module.title}</td><td><span class="status-badge ${progress[module.key] ? 'badge-success' : 'badge-warning'}">${progress[module.key] ? 'Selesai' : 'Belum selesai'}</span></td></tr>`

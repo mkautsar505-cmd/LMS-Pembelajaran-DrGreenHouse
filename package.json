@@ -7,8 +7,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "test": "node --test",
     "netlify:build": "node scripts/netlify-build.js",
-    "create:mentor": "node scripts/create-mentor.js"
+    "create:mentor": "node scripts/create-mentor.js",
+    "migrate:quiz-translations": "node scripts/migrate-quiz-translations.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

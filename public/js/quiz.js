@@ -3,6 +3,9 @@ const isPretest = quizParams.get('mode') === 'pretest';
 const pretestModule = Number(quizParams.get('module')) || 1;
 const activeSetKey = isPretest ? `pretest-${pretestModule}` : 'final';
 let activeQuestions = [];
+let lastQuizResult = null;
+let questionRenderSequence = 0;
+let managerRenderSequence = 0;
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, character => ({
@@ -14,13 +17,21 @@ function escapeHTML(value) {
     })[character]);
 }
 
-async function loadQuestions(setKey) {
-    const result = await window.lmsApi.questions(setKey);
+async function loadQuestions(setKey, language) {
+    const result = await window.lmsApi.questions(setKey, language || window.getLmsLanguage());
     return result.questions;
 }
 
 async function renderQuiz() {
-    activeQuestions = await loadQuestions(activeSetKey);
+    const renderSequence = ++questionRenderSequence;
+    const selectedAnswers = activeQuestions.map((question, index) => {
+        const selected = document.querySelector(`input[name="q${index}"]:checked`);
+        return selected ? selected.value : null;
+    });
+    const language = window.getLmsLanguage();
+    const questions = await loadQuestions(activeSetKey, language);
+    if (renderSequence !== questionRenderSequence) return;
+    activeQuestions = questions;
     document.getElementById('quiz-title').textContent = isPretest
         ? `Test Awal Modul ${pretestModule}`
         : 'Kuis Pemahaman';
@@ -40,6 +51,27 @@ async function renderQuiz() {
             </div>`
         ).join('')
         : '<p class="feedback error">Kuis belum memiliki pertanyaan.</p>';
+
+    selectedAnswers.forEach((answer, index) => {
+        if (answer === null) return;
+        const option = document.querySelector(`input[name="q${index}"][value="${answer}"]`);
+        if (option) option.checked = true;
+    });
+}
+
+function renderAnswerReview(result) {
+    document.getElementById('result-message').textContent = result.passed
+        ? 'Baik. Pemahaman Anda memenuhi standar kelulusan.'
+        : 'Pemahaman Anda masih di bawah standar. Pelajari kembali pembahasan jawaban di bawah.';
+    document.getElementById('answer-review').innerHTML = result.review.map((answer, index) => {
+        const question = activeQuestions[index];
+        return `<div class="review-card ${answer.correct ? 'review-correct' : 'review-wrong'}">
+        <h3>${answer.correct ? 'Benar' : 'Salah'} — Soal ${index + 1}</h3>
+        <p><strong>${escapeHTML(question.text)}</strong></p>
+        <p>Jawaban Anda: ${escapeHTML(question.options[answer.selected])}</p>
+        ${answer.correct ? '' : `<p><strong>Jawaban benar:</strong> ${escapeHTML(question.options[answer.answer])}</p>`}
+        </div>`;
+    }).join('');
 }
 
 async function evaluateQuiz() {
@@ -60,20 +92,11 @@ async function evaluateQuiz() {
 
     try {
         const result = await window.lmsApi.submitQuiz(activeSetKey, answers);
+        lastQuizResult = result;
         document.getElementById('quiz-view').classList.add('hidden');
         document.getElementById('result-view').classList.remove('hidden');
         document.getElementById('final-score').textContent = `${result.score} / 100`;
-        document.getElementById('result-message').textContent = result.passed
-            ? 'Baik. Pemahaman Anda memenuhi standar kelulusan.'
-            : 'Pemahaman Anda masih di bawah standar. Pelajari kembali pembahasan jawaban di bawah.';
-        document.getElementById('answer-review').innerHTML = result.review.map((question, index) =>
-            `<div class="review-card ${question.correct ? 'review-correct' : 'review-wrong'}">
-                <h3>${question.correct ? 'Benar' : 'Salah'} — Soal ${index + 1}</h3>
-                <p><strong>${escapeHTML(question.text)}</strong></p>
-                <p>Jawaban Anda: ${escapeHTML(question.options[question.selected])}</p>
-                ${question.correct ? '' : `<p><strong>Jawaban benar:</strong> ${escapeHTML(question.options[question.answer])}</p>`}
-            </div>`
-        ).join('');
+        renderAnswerReview(result);
     } catch (error) {
         console.error('Hasil kuis tidak dapat disimpan:', error.message);
         alert(error.message);
@@ -88,9 +111,12 @@ function showQuestionManagerFeedback(message, success) {
 }
 
 async function renderQuestionManager() {
+    const renderSequence = ++managerRenderSequence;
     const setKey = document.getElementById('question-set').value;
+    const language = window.getLmsLanguage();
     const list = document.getElementById('managed-question-list');
-    const questions = await loadQuestions(setKey);
+    const questions = await loadQuestions(setKey, language);
+    if (renderSequence !== managerRenderSequence) return;
     list.innerHTML = questions.map((question, index) => `
         <div class="managed-question-item">
             <p><strong>${index + 1}. ${escapeHTML(question.text)}</strong><br>
@@ -106,6 +132,27 @@ async function renderQuestionManager() {
 async function initializeQuiz() {
     const user = await window.lmsReady;
     if (!user) return;
+
+    document.addEventListener('lms-language-change', async () => {
+        try {
+            if (user.role === 'mentor') {
+                if (!document.getElementById('question-manager').classList.contains('hidden')) {
+                    await renderQuestionManager();
+                }
+                return;
+            }
+            if (lastQuizResult) {
+                activeQuestions = await loadQuestions(activeSetKey, window.getLmsLanguage());
+                renderAnswerReview(lastQuizResult);
+                return;
+            }
+            await renderQuiz();
+        } catch (error) {
+            console.error('Soal kuis tidak dapat diterjemahkan:', error.message);
+            if (user.role === 'mentor') showQuestionManagerFeedback(error.message, false);
+            else alert(error.message);
+        }
+    });
 
     if (user.role === 'mentor') {
         document.getElementById('quiz-view').classList.add('hidden');

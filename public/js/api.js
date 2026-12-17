@@ -56,7 +56,10 @@
         },
         notifications: () => request('/api/notifications'),
         markNotificationsRead: () => request('/api/notifications/read', json('PATCH', {})),
-        questions: setKey => request(`/api/quizzes/${encodeURIComponent(setKey)}`),
+        questions: (setKey, language) => {
+            const query = language ? `?language=${encodeURIComponent(language)}` : '';
+            return request(`/api/quizzes/${encodeURIComponent(setKey)}${query}`);
+        },
         addQuestion: (setKey, question) =>
             request(`/api/quizzes/${encodeURIComponent(setKey)}/questions`, json('POST', question)),
         deleteQuestion: questionId => request(`/api/quiz-questions/${encodeURIComponent(questionId)}`, json('DELETE', {})),

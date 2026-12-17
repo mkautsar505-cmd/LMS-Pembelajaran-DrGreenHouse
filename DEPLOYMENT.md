@@ -1,38 +1,45 @@
-# Deployment Netlify + Backend Node.js/PostgreSQL
+# Deployment Netlify + Railway
 
-Netlify menyajikan halaman statis, sedangkan Render menjalankan Express API dan mengakses PostgreSQL. Aturan proxy Netlify menjaga API dan cookie login tetap berada pada domain Netlify.
+Netlify menyajikan halaman statis, sedangkan Railway menjalankan Express API dan PostgreSQL. Aturan proxy Netlify menjaga API dan cookie login tetap berada pada domain Netlify.
 
-## 1. Deploy backend ke Render
+## 1. Deploy backend ke Railway
 
-1. Buat PostgreSQL di Render.
-2. Buat **Web Service** dari repositori GitHub yang sama. Atur Root Directory ke folder yang berisi `package.json` jika proyek bukan di root repositori.
+1. Buat service PostgreSQL dan service aplikasi Node.js dari repositori GitHub.
+2. Atur Root Directory service aplikasi ke folder yang berisi `package.json` jika proyek bukan di root repositori.
 3. Gunakan Build Command `npm ci` dan Start Command `npm start`.
-4. Atur environment variables pada Web Service:
+4. Atur variables pada service aplikasi:
    - `NODE_ENV` = `production`
-   - `DATABASE_URL` = Internal Database URL dari PostgreSQL Render
+   - `DATABASE_URL` = reference `DATABASE_URL` dari service PostgreSQL Railway
    - `SESSION_SECRET` = nilai acak rahasia minimal 32 karakter
-5. Atur health check path ke `/api/health`, jika tersedia.
-6. Inisialisasi tabel dengan `database.sql` pada database Render. Jalankan file memakai `psql` yang terhubung ke database tujuan.
-
-Simpan URL HTTPS Web Service Render, misalnya `https://nama-service.onrender.com`.
+5. Setelah schema utama dibuat, jalankan `npm run migrate:quiz-translations` pada service aplikasi untuk menyiapkan cache terjemahan soal.
+6. URL backend tersedia pada menu **Networking**; health check ada di `/api/health`.
 
 ## 2. Buat akun mentor awal
 
-Database baru tidak otomatis berisi akun demo atau akun mentor. Setelah schema database dibuat, jalankan perintah `npm run create:mentor` pada environment yang terhubung ke database Render, dengan environment variables berikut:
+Database baru tidak otomatis berisi akun demo atau akun mentor. Setelah schema database dibuat, jalankan perintah `npm run create:mentor` pada environment yang terhubung ke database Railway, dengan environment variables berikut:
 
 - `INITIAL_MENTOR_USERNAME`
 - `INITIAL_MENTOR_NAME`
 - `INITIAL_MENTOR_PASSWORD` (minimal 6 karakter)
 
-Hapus ketiga environment variables tersebut setelah akun berhasil dibuat. Masuk sebagai mentor untuk membuat akun petani dan mengisi pertanyaan kuis. Jika punya data PostgreSQL lokal yang harus dipertahankan, migrasikan data tersebut ke database Render.
+Hapus ketiga environment variables tersebut setelah akun berhasil dibuat. Masuk sebagai mentor untuk membuat akun petani dan mengisi pertanyaan kuis.
 
 ## 3. Deploy frontend ke Netlify
 
 1. Atur Base directory Netlify ke folder yang berisi `netlify.toml` dan `package.json`.
-2. Atur environment variable Netlify `RENDER_API_URL` ke URL dasar Web Service Render, tanpa `/api` atau slash di akhir, contohnya `https://nama-service.onrender.com`.
-3. Deploy ulang. `netlify.toml` menjalankan build statis dan membuat proxy `/api/*` menuju backend Render.
+2. Atur environment variable build Netlify `RAILWAY_API_URL` ke URL dasar service aplikasi Railway, tanpa `/api` atau slash di akhir.
+3. Deploy ulang. `netlify.toml` menjalankan build statis dan membuat proxy `/api/*` menuju backend Railway.
 
 File build statis hanya berisi halaman HTML, CSS, JavaScript, dan aset frontend; source backend serta file database tidak dipublikasikan.
+
+## Terjemahan otomatis soal kuis
+
+Soal dan pilihan jawaban yang ditulis dalam Bahasa Indonesia diterjemahkan ke Bahasa Inggris saat pertama kali kuis dibuka dalam Bahasa Inggris. Hasilnya disimpan di PostgreSQL dan digunakan kembali, sehingga soal lama maupun soal baru mengikuti alur yang sama.
+
+1. Aktifkan Google Cloud Translation API dan buat API key di Google Cloud. Penggunaan API dapat dikenai biaya sesuai akun Google Cloud.
+2. Tambahkan `GOOGLE_TRANSLATE_API_KEY` sebagai variable rahasia pada **service aplikasi Railway saja**. Jangan masukkan API key ke Netlify, source code, atau chat.
+3. Teks soal dan pilihan jawaban akan dikirim ke Google Cloud untuk diterjemahkan saat terjemahan belum tersedia.
+4. Jika service PostgreSQL yang sudah ada belum memiliki tabel cache terjemahan, jalankan `npm run migrate:quiz-translations` sekali dari service aplikasi Railway.
 
 ## Deploy ke Vercel
 

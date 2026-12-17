@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const pool = require('./server/db');
+const { translateTextsToEnglish } = require('./server/quiz-translations');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -263,6 +264,79 @@ function toQuestion(row, includeAnswer) {
     };
     if (includeAnswer) question.answer = { A: 0, B: 1, C: 2 }[row.correct_option];
     return question;
+}
+
+async function localizeQuestionRows(rows, language) {
+    if (language !== 'en' || !rows.length) return rows;
+
+    const questionIds = rows.map(row => row.question_id);
+    const cachedResult = await pool.query(
+        `SELECT question_id, question_text, option_a, option_b, option_c
+         FROM quiz_question_translations
+         WHERE language_code = 'en' AND question_id = ANY($1::bigint[])`,
+        [questionIds]
+    );
+    const translationsById = new Map(
+        cachedResult.rows.map(row => [String(row.question_id), row])
+    );
+    const missingRows = rows.filter(row => !translationsById.has(String(row.question_id)));
+
+    if (missingRows.length) {
+        const sourceTexts = missingRows.flatMap(row => [
+            row.question_text,
+            row.option_a,
+            row.option_b,
+            row.option_c
+        ]);
+        const translatedTexts = await translateTextsToEnglish(sourceTexts);
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            for (let index = 0; index < missingRows.length; index++) {
+                const row = missingRows[index];
+                const offset = index * 4;
+                const translated = {
+                    question_id: row.question_id,
+                    question_text: translatedTexts[offset],
+                    option_a: translatedTexts[offset + 1],
+                    option_b: translatedTexts[offset + 2],
+                    option_c: translatedTexts[offset + 3]
+                };
+                await client.query(
+                    `INSERT INTO quiz_question_translations (
+                        question_id, language_code, question_text, option_a, option_b, option_c
+                     )
+                     VALUES ($1, 'en', $2, $3, $4, $5)
+                     ON CONFLICT (question_id, language_code) DO NOTHING`,
+                    [
+                        translated.question_id,
+                        translated.question_text,
+                        translated.option_a,
+                        translated.option_b,
+                        translated.option_c
+                    ]
+                );
+                translationsById.set(String(row.question_id), translated);
+            }
+            await client.query('COMMIT');
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
+    }
+
+    return rows.map(row => {
+        const translation = translationsById.get(String(row.question_id));
+        return {
+            ...row,
+            question_text: translation.question_text,
+            option_a: translation.option_a,
+            option_b: translation.option_b,
+            option_c: translation.option_c
+        };
+    });
 }
 
 async function loadNotes(userId, moduleId) {
@@ -619,6 +693,8 @@ app.patch('/api/notifications/read', requireMentor, asyncRoute(async (req, res) 
 
 app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
     const quizSet = await getQuizSet(req.params.setKey);
+    const language = req.query.language || 'id';
+    if (!['id', 'en'].includes(language)) throw httpError(400, 'Bahasa kuis tidak didukung.');
     if (quizSet.set_key === 'final' && req.user.role !== 'mentor') {
         const availability = await checkFinalQuizAvailability(req.user.user_id);
         if (!availability.open) throw httpError(403, availability.reason);
@@ -630,6 +706,7 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
          ORDER BY question_order`,
         [quizSet.quiz_set_id]
     );
+    const localizedQuestions = await localizeQuestionRows(result.rows, language);
     res.json({
         quiz: {
             key: quizSet.set_key,
@@ -637,7 +714,7 @@ app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {
             moduleId: quizSet.module_id,
             passingScore: quizSet.passing_score
         },
-        questions: result.rows.map(row => toQuestion(row, req.user.role === 'mentor'))
+        questions: localizedQuestions.map(row => toQuestion(row, req.user.role === 'mentor'))
     });
 }));
 

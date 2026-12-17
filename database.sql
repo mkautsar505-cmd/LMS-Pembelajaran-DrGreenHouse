@@ -76,6 +76,19 @@ CREATE TABLE IF NOT EXISTS quiz_questions (
     UNIQUE (quiz_set_id, question_order)
 );
 
+CREATE TABLE IF NOT EXISTS quiz_question_translations (
+    question_id BIGINT NOT NULL REFERENCES quiz_questions (question_id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    language_code VARCHAR(2) NOT NULL CHECK (language_code = 'en'),
+    question_text TEXT NOT NULL,
+    option_a TEXT NOT NULL,
+    option_b TEXT NOT NULL,
+    option_c TEXT NOT NULL,
+    translated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (question_id, language_code)
+);
+
 CREATE TABLE IF NOT EXISTS module_schedules (
     user_id BIGINT NOT NULL REFERENCES users (user_id)
         ON UPDATE CASCADE

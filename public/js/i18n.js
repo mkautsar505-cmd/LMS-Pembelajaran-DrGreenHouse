@@ -135,6 +135,10 @@ const ENGLISH_TRANSLATIONS = {
     'Silakan ikuti instruksi bertahap (*step-by-step*) di bawah ini untuk berlatih tanpa mengubah data asli.': 'Follow the step-by-step instructions below to practice without changing real data.',
     'Langkah 1: Menemukan Titik Masuk Fitur': 'Step 1: Find the Feature Entry Point',
     'Tekan tombol menu atau panel navigasi yang sesuai pada area simulasi replika di bawah ini.': 'Click the appropriate menu button or navigation panel in the replica simulation below.',
+    'Saya sudah menyelesaikan praktikum': 'I have completed the practice',
+    'Praktikum selesai. Progres modul berhasil disimpan.': 'Practice completed. Module progress saved.',
+    'Ikuti demonstrasi interaktif berikut. Setelah selesai, tandai praktikum sebagai selesai untuk menyimpan progres modul.':
+        'Follow the interactive demonstration. When finished, mark the practice complete to save your module progress.',
     'Maaf, peramban web (*browser*) Anda tidak mendukungan pemutaran video HTML5.': 'Sorry, your browser does not support HTML5 video playback.',
     'Test Awal': 'Pre-Test',
     'Uji pemahaman awal dengan 5 soal sebelum memulai materi.': 'Answer 5 questions to check your understanding before starting the lesson.',
@@ -191,6 +195,7 @@ const ENGLISH_TRANSLATIONS = {
         'The translation service could not be reached. Please try again later.',
     'Terjemahan otomatis gagal. Periksa API key dan pengaturan Google Cloud Translation.':
         'Automatic translation failed. Check the API key and Google Cloud Translation settings.',
+    'Layanan terjemahan materi tidak tersedia.': 'The lesson translation service is unavailable.',
     'Layanan terjemahan mengirim respons yang tidak valid.':
         'The translation service returned an invalid response.',
     'Layanan terjemahan mengirim hasil yang tidak lengkap.':
@@ -237,6 +242,11 @@ const ENGLISH_TRANSLATIONS = {
     'Modul 2: Pengelolaan Jadwal Tanam Bergilir': 'Module 2: Managing Staggered Planting Schedules',
     'Modul 3: Pencatatan dan Pemfilteran Log Aktivitas': 'Module 3: Recording and Filtering Activity Logs',
     'Modul 3: Log Aktivitas Harian': 'Module 3: Daily Activity Log',
+    'Modul 4: Pengelolaan Biaya Operasional': 'Module 4: Operating Cost Management',
+    'Praktik: Orientasi dan Navigasi': 'Practice: Orientation and Navigation',
+    'Praktik: Jadwal Tanam': 'Practice: Planting Schedule',
+    'Praktik: Log Aktivitas': 'Practice: Activity Log',
+    'Praktik: Biaya Operasional': 'Practice: Operating Costs',
     'Catatan Mentor': 'Mentor Notes',
     'Modul pertama tersedia tanpa jadwal khusus.': 'The first module is available without a special schedule.',
     'Nama pengguna sudah digunakan atau data belum lengkap.': 'That username is already in use or some information is missing.',
@@ -253,6 +263,7 @@ const ENGLISH_TRANSLATIONS = {
     'Materi Singkat: Petani mempelajari tata letak menu utama Dr. GreenHouse agar tidak keliru dalam menemukan tombol navigasi, panel, dan filter data.': 'Brief Lesson: Learn the Dr. GreenHouse main menu layout to find navigation buttons, panels, and data filters.',
     'Materi Singkat: Mengapa jadwal tanam bergilir penting? Agar kelompok tani tidak panen secara bersamaan yang dapat mengakibatkan kejatuhan harga jual di pasaran.': 'Brief Lesson: Staggered planting helps farmer groups avoid harvesting at the same time, which can lower market prices.',
     'Materi Singkat: Pencatatan pemupukan dan penyiraman secara berkala mempermudah pelacakan riwayat pertumbuhan tanaman di dalam greenhouse.': 'Brief Lesson: Regularly recording fertilizing and watering makes it easier to track plant growth in the greenhouse.',
+    'Materi Singkat: Catat dan lacak pengeluaran greenhouse berdasarkan siklus tanam agar biaya operasional lebih mudah dipantau.': 'Brief Lesson: Track greenhouse expenses by planting cycle to make operating costs easier to monitor.',
     'Tugas: Temukan dan akses menu': 'Task: Find and open the',
     'untuk melihat spesifikasi lahan.': 'menu to view the greenhouse details.',
     'Tugas (Poka-Yoke): Masukkan rencana tanggal mulai semai bibit tanaman:': 'Task (Poka-Yoke): Enter the planned seed-starting date:',
@@ -470,9 +481,22 @@ const ENGLISH_TRANSLATION_RULES = [
 ];
 
 const LMS_LANGUAGE_KEY = 'greenhouse_lms_language';
+const LMS_TEXT_TRANSLATIONS_KEY = 'greenhouse_lms_text_translations_v1';
 const originalTextNodes = new WeakMap();
 const originalAttributes = new WeakMap();
+const dynamicEnglishTranslations = new Map();
 let activeLanguage = 'id';
+
+try {
+    const savedTranslations = JSON.parse(localStorage.getItem(LMS_TEXT_TRANSLATIONS_KEY) || '{}');
+    if (savedTranslations && typeof savedTranslations === 'object' && !Array.isArray(savedTranslations)) {
+        Object.entries(savedTranslations).slice(-200).forEach(([source, translated]) => {
+            if (source && typeof translated === 'string') dynamicEnglishTranslations.set(source, translated);
+        });
+    }
+} catch (error) {
+    console.error('Terjemahan materi tersimpan tidak dapat dibaca.', error);
+}
 
 function getEnglishTranslation(value) {
     const text = value.trim();
@@ -506,6 +530,7 @@ function getEnglishTranslation(value) {
     for (const [pattern, replacement] of ENGLISH_TRANSLATION_RULES) {
         if (pattern.test(text)) return text.replace(pattern, replacement);
     }
+    if (dynamicEnglishTranslations.has(text)) return dynamicEnglishTranslations.get(text);
     return value;
 }
 
@@ -553,6 +578,66 @@ function translateTree(node) {
             translateAttribute(node, attributeName));
     }
     Array.from(node.childNodes).forEach(translateTree);
+}
+
+async function translateLmsContent(roots) {
+    if (activeLanguage !== 'en') return;
+    const elements = (Array.isArray(roots) ? roots : [roots]).filter(Boolean);
+    const sourceTexts = new Set();
+    const rememberIfUntranslated = value => {
+        const text = String(value || '').trim();
+        if (text && getEnglishTranslation(text) === text) sourceTexts.add(text);
+    };
+
+    elements.forEach(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let textNode = walker.nextNode();
+        while (textNode) {
+            if (!originalTextNodes.has(textNode)) originalTextNodes.set(textNode, textNode.nodeValue);
+            rememberIfUntranslated(originalTextNodes.get(textNode));
+            textNode = walker.nextNode();
+        }
+
+        const attributeElements = [root, ...root.querySelectorAll('[title], [placeholder], [aria-label]')];
+        attributeElements.forEach(element => {
+            ['title', 'placeholder', 'aria-label'].forEach(attributeName => {
+                if (!element.hasAttribute(attributeName)) return;
+                let attributes = originalAttributes.get(element);
+                if (!attributes) {
+                    attributes = new Map();
+                    originalAttributes.set(element, attributes);
+                }
+                if (!attributes.has(attributeName)) {
+                    attributes.set(attributeName, element.getAttribute(attributeName));
+                }
+                rememberIfUntranslated(attributes.get(attributeName));
+            });
+        });
+    });
+
+    const missingTexts = Array.from(sourceTexts);
+    if (missingTexts.length) {
+        if (!window.lmsApi || typeof window.lmsApi.translateTexts !== 'function') {
+            throw new Error('Layanan terjemahan materi tidak tersedia.');
+        }
+        const response = await window.lmsApi.translateTexts(missingTexts);
+        if (!response || !Array.isArray(response.translations) ||
+            response.translations.length !== missingTexts.length ||
+            response.translations.some(text => typeof text !== 'string')) {
+            throw new Error('Layanan terjemahan mengirim hasil yang tidak lengkap.');
+        }
+        missingTexts.forEach((source, index) => {
+            dynamicEnglishTranslations.set(source, response.translations[index]);
+        });
+        try {
+            const storedTranslations = Array.from(dynamicEnglishTranslations.entries()).slice(-200);
+            localStorage.setItem(LMS_TEXT_TRANSLATIONS_KEY, JSON.stringify(Object.fromEntries(storedTranslations)));
+        } catch (error) {
+            console.error('Terjemahan materi tidak dapat disimpan di browser.', error);
+        }
+    }
+
+    elements.forEach(translateTree);
 }
 
 function updateLanguagePicker(picker) {
@@ -665,6 +750,7 @@ function setLmsLanguage(language) {
 }
 
 window.translateLmsText = translateLmsText;
+window.translateLmsContent = translateLmsContent;
 window.getLmsLanguage = () => activeLanguage;
 window.setLmsLanguage = setLmsLanguage;
 

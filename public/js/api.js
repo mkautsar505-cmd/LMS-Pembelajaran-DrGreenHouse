@@ -60,6 +60,7 @@
             const query = language ? `?language=${encodeURIComponent(language)}` : '';
             return request(`/api/quizzes/${encodeURIComponent(setKey)}${query}`);
         },
+        translateTexts: texts => request('/api/translations/en', json('POST', { texts })),
         addQuestion: (setKey, question) =>
             request(`/api/quizzes/${encodeURIComponent(setKey)}/questions`, json('POST', question)),
         deleteQuestion: questionId => request(`/api/quiz-questions/${encodeURIComponent(questionId)}`, json('DELETE', {})),

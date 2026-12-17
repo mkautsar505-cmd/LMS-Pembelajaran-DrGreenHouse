@@ -26,6 +26,7 @@
         <div class="content-section">
             <h2 id="page-title">Memuat Judul Modul...</h2>
             <p id="page-desc">Memuat deskripsi singkat materi pembelajaran berbahasa sehari-hari...</p>
+            <p id="module-translation-error" class="translation-error" role="alert" hidden></p>
             
             <div class="lesson-material" id="module-material-content"></div>
         </div>
@@ -129,6 +130,30 @@
             });
         }
 
+        async function refreshModuleLanguage() {
+            const status = document.getElementById('module-translation-error');
+            status.hidden = true;
+            if (window.getLmsLanguage() !== 'en') return;
+
+            try {
+                await window.translateLmsContent([
+                    document.getElementById('page-title'),
+                    document.getElementById('page-desc'),
+                    document.getElementById('module-material-content'),
+                    document.getElementById('sim-step-title'),
+                    document.getElementById('sim-step-desc'),
+                    document.getElementById('simulation-interactive-area')
+                ]);
+            } catch (error) {
+                console.error('Terjemahan materi dan praktikum tidak dapat dimuat:', error.message);
+                if (window.getLmsLanguage() !== 'en') return;
+                status.textContent = window.translateLmsText(error.message);
+                status.hidden = false;
+            }
+        }
+
+        document.addEventListener('lms-language-change', refreshModuleLanguage);
+
         window.lmsReady.then(async currentModuleUser => {
             if (!currentModuleUser) return;
             if (currentModuleUser.role !== 'mentor') {
@@ -220,6 +245,8 @@
                     </button>
                 `;
             }
+
+            await refreshModuleLanguage();
         }).catch(error => {
             console.error('Modul tidak dapat dimuat:', error.message);
             alert(error.message);

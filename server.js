@@ -6,6 +6,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const pool = require('./server/db');
 const { translateTextsToEnglish } = require('./server/quiz-translations');
+const { translateContentTexts } = require('./server/content-translations');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -689,6 +690,11 @@ app.patch('/api/notifications/read', requireMentor, asyncRoute(async (req, res) 
          WHERE n.user_id = u.user_id AND u.is_active = TRUE AND n.is_read = FALSE`
     );
     res.status(204).end();
+}));
+
+app.post('/api/translations/en', requireAuth, asyncRoute(async (req, res) => {
+    const translations = await translateContentTexts(req.body && req.body.texts);
+    res.json({ translations });
 }));
 
 app.get('/api/quizzes/:setKey', requireAuth, asyncRoute(async (req, res) => {

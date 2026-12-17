@@ -195,7 +195,6 @@ const ENGLISH_TRANSLATIONS = {
         'The translation service could not be reached. Please try again later.',
     'Terjemahan otomatis gagal. Periksa API key dan pengaturan Google Cloud Translation.':
         'Automatic translation failed. Check the API key and Google Cloud Translation settings.',
-    'Layanan terjemahan materi tidak tersedia.': 'The lesson translation service is unavailable.',
     'Layanan terjemahan mengirim respons yang tidak valid.':
         'The translation service returned an invalid response.',
     'Layanan terjemahan mengirim hasil yang tidak lengkap.':
@@ -243,6 +242,10 @@ const ENGLISH_TRANSLATIONS = {
     'Modul 3: Pencatatan dan Pemfilteran Log Aktivitas': 'Module 3: Recording and Filtering Activity Logs',
     'Modul 3: Log Aktivitas Harian': 'Module 3: Daily Activity Log',
     'Modul 4: Pengelolaan Biaya Operasional': 'Module 4: Operating Cost Management',
+    'Tambah Data Panen Baru': 'Add a New Harvest Record',
+    'Filter Jadwal Tanam Berdasarkan Status dan Periode di Tampilan Timeline': 'Filter Planting Schedules by Status and Period in Timeline View',
+    'Mencatat Aktivitas Harian di Greenhouse': 'Record Daily Greenhouse Activities',
+    'Kelola dan Lacak Pengeluaran Greenhouse Berdasarkan Siklus Tanam': 'Manage and Track Greenhouse Expenses by Planting Cycle',
     'Praktik: Orientasi dan Navigasi': 'Practice: Orientation and Navigation',
     'Praktik: Jadwal Tanam': 'Practice: Planting Schedule',
     'Praktik: Log Aktivitas': 'Practice: Activity Log',
@@ -481,22 +484,9 @@ const ENGLISH_TRANSLATION_RULES = [
 ];
 
 const LMS_LANGUAGE_KEY = 'greenhouse_lms_language';
-const LMS_TEXT_TRANSLATIONS_KEY = 'greenhouse_lms_text_translations_v1';
 const originalTextNodes = new WeakMap();
 const originalAttributes = new WeakMap();
-const dynamicEnglishTranslations = new Map();
 let activeLanguage = 'id';
-
-try {
-    const savedTranslations = JSON.parse(localStorage.getItem(LMS_TEXT_TRANSLATIONS_KEY) || '{}');
-    if (savedTranslations && typeof savedTranslations === 'object' && !Array.isArray(savedTranslations)) {
-        Object.entries(savedTranslations).slice(-200).forEach(([source, translated]) => {
-            if (source && typeof translated === 'string') dynamicEnglishTranslations.set(source, translated);
-        });
-    }
-} catch (error) {
-    console.error('Terjemahan materi tersimpan tidak dapat dibaca.', error);
-}
 
 function getEnglishTranslation(value) {
     const text = value.trim();
@@ -530,7 +520,6 @@ function getEnglishTranslation(value) {
     for (const [pattern, replacement] of ENGLISH_TRANSLATION_RULES) {
         if (pattern.test(text)) return text.replace(pattern, replacement);
     }
-    if (dynamicEnglishTranslations.has(text)) return dynamicEnglishTranslations.get(text);
     return value;
 }
 
@@ -578,66 +567,6 @@ function translateTree(node) {
             translateAttribute(node, attributeName));
     }
     Array.from(node.childNodes).forEach(translateTree);
-}
-
-async function translateLmsContent(roots) {
-    if (activeLanguage !== 'en') return;
-    const elements = (Array.isArray(roots) ? roots : [roots]).filter(Boolean);
-    const sourceTexts = new Set();
-    const rememberIfUntranslated = value => {
-        const text = String(value || '').trim();
-        if (text && getEnglishTranslation(text) === text) sourceTexts.add(text);
-    };
-
-    elements.forEach(root => {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        let textNode = walker.nextNode();
-        while (textNode) {
-            if (!originalTextNodes.has(textNode)) originalTextNodes.set(textNode, textNode.nodeValue);
-            rememberIfUntranslated(originalTextNodes.get(textNode));
-            textNode = walker.nextNode();
-        }
-
-        const attributeElements = [root, ...root.querySelectorAll('[title], [placeholder], [aria-label]')];
-        attributeElements.forEach(element => {
-            ['title', 'placeholder', 'aria-label'].forEach(attributeName => {
-                if (!element.hasAttribute(attributeName)) return;
-                let attributes = originalAttributes.get(element);
-                if (!attributes) {
-                    attributes = new Map();
-                    originalAttributes.set(element, attributes);
-                }
-                if (!attributes.has(attributeName)) {
-                    attributes.set(attributeName, element.getAttribute(attributeName));
-                }
-                rememberIfUntranslated(attributes.get(attributeName));
-            });
-        });
-    });
-
-    const missingTexts = Array.from(sourceTexts);
-    if (missingTexts.length) {
-        if (!window.lmsApi || typeof window.lmsApi.translateTexts !== 'function') {
-            throw new Error('Layanan terjemahan materi tidak tersedia.');
-        }
-        const response = await window.lmsApi.translateTexts(missingTexts);
-        if (!response || !Array.isArray(response.translations) ||
-            response.translations.length !== missingTexts.length ||
-            response.translations.some(text => typeof text !== 'string')) {
-            throw new Error('Layanan terjemahan mengirim hasil yang tidak lengkap.');
-        }
-        missingTexts.forEach((source, index) => {
-            dynamicEnglishTranslations.set(source, response.translations[index]);
-        });
-        try {
-            const storedTranslations = Array.from(dynamicEnglishTranslations.entries()).slice(-200);
-            localStorage.setItem(LMS_TEXT_TRANSLATIONS_KEY, JSON.stringify(Object.fromEntries(storedTranslations)));
-        } catch (error) {
-            console.error('Terjemahan materi tidak dapat disimpan di browser.', error);
-        }
-    }
-
-    elements.forEach(translateTree);
 }
 
 function updateLanguagePicker(picker) {
@@ -750,7 +679,6 @@ function setLmsLanguage(language) {
 }
 
 window.translateLmsText = translateLmsText;
-window.translateLmsContent = translateLmsContent;
 window.getLmsLanguage = () => activeLanguage;
 window.setLmsLanguage = setLmsLanguage;
 

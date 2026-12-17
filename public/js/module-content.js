@@ -40,7 +40,50 @@ window.LMS_MODULE_LESSONS = {
                     'Sistem kembali ke daftar dan panen baru muncul di baris teratas dengan status Menunggu Penilaian. Jumlah data bertambah (dalam contoh, dari 1 menjadi 2 panen).'
                 ]
             }
-        ]
+        ],
+        en: {
+            title: 'Module 1 Lesson: Add a New Harvest Record',
+            introduction: 'This module explains how to record a new harvest from the Harvest Management menu, where farmers submit harvests for review and grading.',
+            sections: [
+                {
+                    title: 'About the Harvest Management page',
+                    paragraphs: [
+                        'The harvest list shows the harvest ID, date, greenhouse, crop, quantity, quality grade (A, B, C, D, or Reject), value, and status (such as Paid). You can filter the list by:'
+                    ],
+                    items: [
+                        'Status: focus on harvests being processed, graded, or paid.',
+                        'Greenhouse: show harvests from a selected greenhouse.',
+                        'Date range: enter start and end dates to view harvests from a specific period.',
+                        'Search: find records by harvest code, greenhouse name, or farmer.'
+                    ]
+                },
+                {
+                    title: 'Add a new harvest',
+                    ordered: true,
+                    items: [
+                        'Click Add Harvest in the upper-right corner.',
+                        'Choose a greenhouse from the dropdown. Check that the location is correct so the data is accurate and linked properly.',
+                        'Choose a planting cycle (for example, Melon, starting 14 Sep 2026). This option becomes available after you select a greenhouse and links the harvest to the correct growing period.',
+                        'Check the harvest date. It defaults to today.',
+                        'Enter the harvest quantity in kilograms. The Harvest Summary updates immediately.',
+                        'Add a note if needed (optional).',
+                        'Click Save Harvest.'
+                    ]
+                },
+                {
+                    title: 'Harvest Summary panel',
+                    paragraphs: [
+                        'The panel shows Total Harvest, Total Graded, Difference, Total SHU Weight, and Estimated Revenue. In the example, a 50 kg harvest shows a 50 kg difference and Rp 0 estimated revenue. The harvest has not been graded yet, so its value cannot be calculated.'
+                    ]
+                },
+                {
+                    title: 'After saving',
+                    paragraphs: [
+                        'The system returns to the list, where the new harvest appears at the top with the status Awaiting Review. The record count increases (from 1 to 2 in the example).'
+                    ]
+                }
+            ]
+        }
     },
     2: {
         title: 'Materi Modul 2: Filter Jadwal Tanam Berdasarkan Status dan Periode di Tampilan Timeline',
@@ -79,7 +122,46 @@ window.LMS_MODULE_LESSONS = {
                     'Reset filter muncul setelah ada filter dipasang, dan mengembalikan tampilan ke semula.'
                 ]
             }
-        ]
+        ],
+        en: {
+            title: 'Module 2 Lesson: Filter Planting Schedules by Status and Period in Timeline View',
+            introduction: 'This module explains how to use the Timeline view in Planting Schedule and filter it by status and period.',
+            sections: [
+                {
+                    title: 'Page overview',
+                    paragraphs: [
+                        'The cards at the top show Total Greenhouses, Current Active Cycles, Total Plants, and Ready to Harvest. There are two views: List and Timeline. Select Timeline to see the schedule in chronological order.'
+                    ]
+                },
+                {
+                    title: 'Reading the timeline',
+                    items: [
+                        'Legend: Active, Planned, Completed, Initial Estimate, and the Today marker.',
+                        'Stage colors: Seeding, Planting, and Harvest.',
+                        'Select Details on a greenhouse to view its cycles, then select Edit to change stage durations. The example uses 14 days for Seeding, 75 days for Planting, and 60 days for Harvest. Select Save Stage Durations to save.'
+                    ]
+                },
+                {
+                    title: 'Navigation and time scale',
+                    items: [
+                        'The arrow buttons move the displayed period forward or backward. Today returns to the current date.',
+                        'Choose a time scale: Daily, Weekly, or Monthly.',
+                        'Use the horizontal scrollbar to view schedules beyond the visible area.',
+                        'Select Show estimates to display estimated dates. Select Greenhouses without cycles to show greenhouses that do not have a cycle yet.'
+                    ]
+                },
+                {
+                    title: 'Filters',
+                    ordered: true,
+                    items: [
+                        'All greenhouses: choose a specific greenhouse.',
+                        'Start date and end date: use the calendar to narrow the period.',
+                        'Status: Active (in progress), Planned (not started), Completed, or Cancelled. Toggle statuses on or off; the timeline shows only enabled statuses.',
+                        'Reset Filters appears after you apply a filter and restores the original view.'
+                    ]
+                }
+            ]
+        }
     },
     3: {
         title: 'Materi Modul 3: Mencatat Aktivitas Harian di Greenhouse',
@@ -117,7 +199,45 @@ window.LMS_MODULE_LESSONS = {
                     'Muncul notifikasi "Log aktivitas berhasil disimpan". Aktivitas baru tampil di urutan teratas riwayat, dan Total Aktivitas bertambah (dalam contoh, dari 3 menjadi 4).'
                 ]
             }
-        ]
+        ],
+        en: {
+            title: 'Module 3 Lesson: Record Daily Greenhouse Activities',
+            introduction: 'This module explains how to add and save daily activities, such as harvesting or fertilizing, in the Activity Log.',
+            sections: [
+                {
+                    title: 'About the Activity Log page',
+                    paragraphs: [
+                        'The top section has three summary cards: Total Activities, Farmers Involved, and Active Greenhouses. Below them, Activity History lists the time, activity, greenhouse, cycle, notes, and actions (delete).'
+                    ]
+                },
+                {
+                    title: 'Filter activity history',
+                    paragraphs: [
+                        'Select Filter to open the filter window. It contains a search field, a greenhouse selector, a date range (From Date and To Date), an Apply Filter button, and a Reset button. Close the window to return to the full history.'
+                    ]
+                },
+                {
+                    title: 'Add an activity',
+                    ordered: true,
+                    items: [
+                        'Select Add Activity.',
+                        'Choose the greenhouse where the activity took place.',
+                        'Choose a planting cycle (optional), for example, Melon (14 Sep 2026).',
+                        'Choose a stage (optional): Seeding, Planting, or Harvest.',
+                        'Check the date and time. They default to the current date and time.',
+                        'Enter the activity, such as watering, fertilizing, or harvesting.',
+                        'Add a note if needed (optional).',
+                        'Select Save Activity.'
+                    ]
+                },
+                {
+                    title: 'Result',
+                    paragraphs: [
+                        'A “Activity log saved successfully” notification appears. The new activity is added to the top of the history, and Total Activities increases (from 3 to 4 in the example).'
+                    ]
+                }
+            ]
+        }
     },
     4: {
         title: 'Materi Modul 4: Kelola dan Lacak Pengeluaran Greenhouse Berdasarkan Siklus Tanam',
@@ -164,6 +284,53 @@ window.LMS_MODULE_LESSONS = {
                     'Tab ini berguna untuk membandingkan dan menganalisis biaya antar siklus tanam.'
                 ]
             }
-        ]
+        ],
+        en: {
+            title: 'Module 4 Lesson: Manage and Track Greenhouse Expenses by Planting Cycle',
+            introduction: 'This module explains how to record and monitor operating costs for each greenhouse and planting cycle in the Financial Management menu. The menu has two tabs: Expense History and Cycle Report.',
+            sections: [
+                {
+                    title: 'Expense History tab',
+                    paragraphs: [
+                        'This tab shows summary cards (Total Expenses, Average Cost per transaction, and Total Records) and an Expense List with date, item, greenhouse, cycle, amount, notes, and actions.'
+                    ]
+                },
+                {
+                    title: 'Add an expense',
+                    ordered: true,
+                    items: [
+                        'Select + Add Expense.',
+                        'Choose the greenhouse.',
+                        'Choose a planting cycle (optional) to link the expense to a specific growing period.',
+                        'Enter the item or expense name, such as fertilizer, seeds, or delivery. This field is required. If it is empty, the “Item/expense name is required” message appears and the record is not saved.',
+                        'Enter the amount (IDR).',
+                        'Check the date, then add a note if needed (optional).',
+                        'Select Save Expense Record.'
+                    ]
+                },
+                {
+                    title: 'After saving',
+                    paragraphs: [
+                        'A “Cost record saved successfully” notification appears, and the summary updates. In the example, Total Expenses increases from Rp 1,750,000 to Rp 2,750,000, and Total Records increases from 3 to 4.'
+                    ]
+                },
+                {
+                    title: 'Cycle Report tab',
+                    ordered: true,
+                    items: [
+                        'Choose a greenhouse in Report Filter.',
+                        'Choose a planting cycle (for example, Melon, 14 Sep 2026, Active).',
+                        'The report shows Total Expenses, Total Income, Profit/Margin, and Final Status (the example is marked LOSS).',
+                        'Below it are the Cumulative Expenses vs. Income chart and Expense Category Details. Scroll down to view them.'
+                    ]
+                },
+                {
+                    title: 'Why use the report?',
+                    paragraphs: [
+                        'Use this tab to compare and analyze costs across planting cycles.'
+                    ]
+                }
+            ]
+        }
     }
 };

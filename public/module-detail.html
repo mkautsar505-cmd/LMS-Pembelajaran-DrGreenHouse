@@ -26,7 +26,6 @@
         <div class="content-section">
             <h2 id="page-title">Memuat Judul Modul...</h2>
             <p id="page-desc">Memuat deskripsi singkat materi pembelajaran berbahasa sehari-hari...</p>
-            <p id="module-translation-error" class="translation-error" role="alert" hidden></p>
             
             <div class="lesson-material" id="module-material-content"></div>
         </div>
@@ -58,6 +57,7 @@
         // Menangkap parameter ID Modul dari URL (Contoh: module-detail.html?id=2)
         const urlParams = new URLSearchParams(window.location.search);
         const moduleId = parseInt(urlParams.get('id')) || 1;
+        let renderedModuleLesson = null;
         const arcadeSimulations = {
             1: {
                 title: 'Orientasi dan Navigasi',
@@ -91,18 +91,20 @@
             })[character]);
         }
 
-        function renderModuleLesson(lesson) {
+        function renderModuleLesson(lesson, language) {
+            const content = language === 'en' && lesson.en ? lesson.en : lesson;
             const material = document.getElementById('module-material-content');
+            material.replaceChildren();
             const title = document.createElement('h3');
-            title.textContent = lesson.title;
+            title.textContent = content.title;
             material.appendChild(title);
 
             const introduction = document.createElement('p');
             introduction.className = 'lesson-introduction';
-            introduction.textContent = lesson.introduction;
+            introduction.textContent = content.introduction;
             material.appendChild(introduction);
 
-            lesson.sections.forEach(sectionData => {
+            content.sections.forEach(sectionData => {
                 const section = document.createElement('section');
                 section.className = 'lesson-section';
 
@@ -130,29 +132,11 @@
             });
         }
 
-        async function refreshModuleLanguage() {
-            const status = document.getElementById('module-translation-error');
-            status.hidden = true;
-            if (window.getLmsLanguage() !== 'en') return;
-
-            try {
-                await window.translateLmsContent([
-                    document.getElementById('page-title'),
-                    document.getElementById('page-desc'),
-                    document.getElementById('module-material-content'),
-                    document.getElementById('sim-step-title'),
-                    document.getElementById('sim-step-desc'),
-                    document.getElementById('simulation-interactive-area')
-                ]);
-            } catch (error) {
-                console.error('Terjemahan materi dan praktikum tidak dapat dimuat:', error.message);
-                if (window.getLmsLanguage() !== 'en') return;
-                status.textContent = window.translateLmsText(error.message);
-                status.hidden = false;
+        document.addEventListener('lms-language-change', () => {
+            if (renderedModuleLesson) {
+                renderModuleLesson(renderedModuleLesson, window.getLmsLanguage());
             }
-        }
-
-        document.addEventListener('lms-language-change', refreshModuleLanguage);
+        });
 
         window.lmsReady.then(async currentModuleUser => {
             if (!currentModuleUser) return;
@@ -222,8 +206,10 @@
             descElem.innerText = "Materi Singkat: Catat dan lacak pengeluaran greenhouse berdasarkan siklus tanam agar biaya operasional lebih mudah dipantau.";
             }
 
-            const moduleLesson = window.LMS_MODULE_LESSONS[moduleId];
-            if (moduleLesson) renderModuleLesson(moduleLesson);
+            renderedModuleLesson = window.LMS_MODULE_LESSONS[moduleId] || null;
+            if (renderedModuleLesson) {
+                renderModuleLesson(renderedModuleLesson, window.getLmsLanguage());
+            }
 
             const arcadeSimulation = arcadeSimulations[moduleId];
             if (arcadeSimulation) {
@@ -246,7 +232,6 @@
                 `;
             }
 
-            await refreshModuleLanguage();
         }).catch(error => {
             console.error('Modul tidak dapat dimuat:', error.message);
             alert(error.message);

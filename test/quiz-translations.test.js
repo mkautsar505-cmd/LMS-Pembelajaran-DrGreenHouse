@@ -5,89 +5,89 @@ const {
     translateTextsToEnglishOrFallback
 } = require('../server/quiz-translations');
 
-test('translates Indonesian question text in a batch and decodes HTML entities', async () => {
-    let requestBody;
+function translatedResponse(text) {
+    return {
+        ok: true,
+        json: async () => ({
+            responseStatus: 200,
+            responseData: { translatedText: text }
+        })
+    };
+}
+
+test('translates each text through MyMemory and decodes HTML entities', async () => {
+    const requestUrls = [];
     const translated = await translateTextsToEnglish(
         ['Berapa jumlah tanaman?', 'Pilih jadwal & catatan'],
         {
-            apiKey: 'test-key',
-            fetchImpl: async (url, options) => {
-                assert.equal(url.searchParams.get('key'), 'test-key');
-                requestBody = JSON.parse(options.body);
-                return {
-                    ok: true,
-                    json: async () => ({
-                        data: {
-                            translations: [
-                                { translatedText: 'How many plants?' },
-                                { translatedText: 'Choose schedule &amp; notes' }
-                            ]
-                        }
-                    })
-                };
+            fetchImpl: async url => {
+                requestUrls.push(url);
+                return translatedResponse(
+                    requestUrls.length === 1 ? 'How many plants?' : 'Choose schedule &amp; notes'
+                );
             }
         }
     );
 
-    assert.deepEqual(requestBody, {
-        q: ['Berapa jumlah tanaman?', 'Pilih jadwal & catatan'],
-        source: 'id',
-        target: 'en',
-        format: 'text'
-    });
+    assert.deepEqual(requestUrls.map(url => url.searchParams.get('langpair')), ['id|en', 'id|en']);
+    assert.deepEqual(requestUrls.map(url => url.searchParams.get('q')), [
+        'Berapa jumlah tanaman?',
+        'Pilih jadwal & catatan'
+    ]);
     assert.deepEqual(translated, ['How many plants?', 'Choose schedule & notes']);
 });
 
-test('reports when the Google Translation API key is missing', async () => {
+test('preserves original text and identifies exhausted free daily quota', async () => {
+    const source = ['Pertanyaan kuis', 'Pilihan jawaban'];
+    const result = await translateTextsToEnglishOrFallback(source, {
+        fetchImpl: async () => ({
+            ok: true,
+            json: async () => ({ quotaFinished: true, responseStatus: 200 })
+        })
+    });
+
+    assert.deepEqual(result, {
+        texts: source,
+        translated: false,
+        reason: 'daily_limit'
+    });
+});
+
+test('preserves original text when the provider is unavailable', async () => {
+    const source = ['Pertanyaan kuis'];
+    const result = await translateTextsToEnglishOrFallback(source, {
+        fetchImpl: async () => ({ ok: false, status: 503 })
+    });
+
+    assert.deepEqual(result, {
+        texts: source,
+        translated: false,
+        reason: 'unavailable'
+    });
+});
+
+test('rejects a segment exceeding MyMemory’s 500-byte limit', async () => {
     await assert.rejects(
-        translateTextsToEnglish(['Pertanyaan'], { apiKey: '' }),
-        { status: 503, message: /GOOGLE_TRANSLATE_API_KEY/ }
+        translateTextsToEnglish(['Short text', 'é'.repeat(251)], {
+            fetchImpl: async () => {
+                assert.fail('The provider should not be called when any segment is oversized.');
+            }
+        }),
+        { status: 413 }
     );
 });
 
-test('keeps the original questions available when English translation is unavailable', async () => {
-    const source = ['Pertanyaan kuis', 'Pilihan jawaban'];
-    const result = await translateTextsToEnglishOrFallback(source, { apiKey: '' });
-
-    assert.deepEqual(result, { texts: source, translated: false });
-});
-
-test('falls back to original questions when the translation provider rejects a request', async () => {
-    const source = ['Pertanyaan kuis'];
-    const result = await translateTextsToEnglishOrFallback(source, {
-        apiKey: 'invalid-key',
-        fetchImpl: async () => ({ ok: false, status: 403 })
-    });
-
-    assert.deepEqual(result, { texts: source, translated: false });
-});
-
-test('splits large question sets into Google API request-size-safe batches', async () => {
-    const batchSizes = [];
-    const translated = await translateTextsToEnglish(Array.from({ length: 101 }, (_, index) => `Question ${index}`), {
-        apiKey: 'test-key',
-        fetchImpl: async (url, options) => {
-            const body = JSON.parse(options.body);
-            batchSizes.push(body.q.length);
-            return {
-                ok: true,
-                json: async () => ({
-                    data: { translations: body.q.map(text => ({ translatedText: `${text} translated` })) }
-                })
-            };
+test('does not expose submitted text when the provider request fails', async () => {
+    const result = await translateTextsToEnglishOrFallback(['Teks privat'], {
+        fetchImpl: async () => {
+            throw new Error('network error');
         }
     });
 
-    assert.deepEqual(batchSizes, [100, 1]);
-    assert.equal(translated.length, 101);
-});
-
-test('reports provider errors without exposing submitted question text', async () => {
-    await assert.rejects(
-        translateTextsToEnglish(['Teks privat'], {
-            apiKey: 'test-key',
-            fetchImpl: async () => ({ ok: false, status: 403 })
-        }),
-        { status: 502, message: /API key/ }
-    );
+    assert.deepEqual(result, {
+        texts: ['Teks privat'],
+        translated: false,
+        reason: 'unavailable'
+    });
+    assert.equal(JSON.stringify(result).includes('network error'), false);
 });

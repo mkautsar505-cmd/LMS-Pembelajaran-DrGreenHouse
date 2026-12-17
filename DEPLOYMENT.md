@@ -36,10 +36,9 @@ File build statis hanya berisi halaman HTML, CSS, JavaScript, dan aset frontend;
 
 Soal dan pilihan jawaban yang ditulis dalam Bahasa Indonesia diterjemahkan ke Bahasa Inggris saat pertama kali kuis dibuka dalam Bahasa Inggris. Hasilnya disimpan di PostgreSQL dan digunakan kembali, sehingga soal lama maupun soal baru mengikuti alur yang sama.
 
-1. Aktifkan Google Cloud Translation API dan buat API key di Google Cloud. Penggunaan API dapat dikenai biaya sesuai akun Google Cloud.
-2. Tambahkan `GOOGLE_TRANSLATE_API_KEY` sebagai variable rahasia pada **service aplikasi Railway saja**. Jangan masukkan API key ke Netlify, source code, atau chat.
-3. Teks soal dan pilihan jawaban akan dikirim ke Google Cloud untuk diterjemahkan saat terjemahan belum tersedia.
-4. Jika service PostgreSQL yang sudah ada belum memiliki tabel cache terjemahan, jalankan `npm run migrate:quiz-translations` sekali dari service aplikasi Railway.
+Terjemahan memakai API publik MyMemory tanpa API key dan tanpa konfigurasi billing. Saat terjemahan belum tersimpan, teks soal dan pilihan jawaban dikirim ke MyMemory untuk diproses. Penggunaan gratis anonim dibatasi hingga 5.000 karakter per hari dan maksimal 500 byte per segmen. Terjemahan yang berhasil disimpan di PostgreSQL; jika layanan atau kuota tidak tersedia, soal yang belum diterjemahkan tetap tampil dalam Bahasa Indonesia dengan peringatan.
+
+Jika service PostgreSQL yang sudah ada belum memiliki tabel cache terjemahan, jalankan `npm run migrate:quiz-translations` sekali dari service aplikasi Railway.
 
 ## Deploy ke Vercel
 

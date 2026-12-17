@@ -308,56 +308,59 @@ async function localizeQuestionRows(rows, language) {
     const missingRows = rows.filter(row => !translationsById.has(String(row.question_id)));
 
     if (missingRows.length) {
-        const sourceTexts = missingRows.flatMap(row => [
-            row.question_text,
-            row.option_a,
-            row.option_b,
-            row.option_c
-        ]);
-        const result = await translateTextsToEnglishOrFallback(sourceTexts);
-        if (!result.translated) {
-            console.warn('English quiz translations are unavailable; original questions will be shown.');
+        const failureReasons = new Set();
+        for (const row of missingRows) {
+            const result = await translateTextsToEnglishOrFallback([
+                row.question_text,
+                row.option_a,
+                row.option_b,
+                row.option_c
+            ]);
+            if (!result.translated) {
+                failureReasons.add(result.reason);
+                if (result.reason !== 'segment_too_large') break;
+                continue;
+            }
+
+            const translated = {
+                question_id: row.question_id,
+                question_text: result.texts[0],
+                option_a: result.texts[1],
+                option_b: result.texts[2],
+                option_c: result.texts[3]
+            };
+            await pool.query(
+                `INSERT INTO quiz_question_translations (
+                    question_id, language_code, question_text, option_a, option_b, option_c
+                 )
+                 VALUES ($1, 'en', $2, $3, $4, $5)
+                 ON CONFLICT (question_id, language_code) DO NOTHING`,
+                [
+                    translated.question_id,
+                    translated.question_text,
+                    translated.option_a,
+                    translated.option_b,
+                    translated.option_c
+                ]
+            );
+            translationsById.set(String(row.question_id), translated);
+        }
+
+        if (failureReasons.size) {
+            const failureReason = failureReasons.has('daily_limit')
+                ? 'daily_limit'
+                : failureReasons.has('unavailable')
+                    ? 'unavailable'
+                    : 'segment_too_large';
+            console.warn(`MyMemory quiz translation stopped: ${Array.from(failureReasons).join(', ')}.`);
             return {
                 rows: applyQuestionTranslations(rows, translationsById),
-                translationWarning: 'Terjemahan Inggris belum tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.'
+                translationWarning: failureReason === 'daily_limit'
+                    ? 'Batas harian terjemahan gratis MyMemory telah tercapai. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.'
+                    : failureReason === 'segment_too_large'
+                        ? 'Sebagian teks soal melebihi batas 500 byte MyMemory per segmen. Soal tersebut tetap ditampilkan dalam Bahasa Indonesia.'
+                    : 'Layanan terjemahan gratis MyMemory sedang tidak tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.'
             };
-        }
-        const translatedTexts = result.texts;
-        const client = await pool.connect();
-        try {
-            await client.query('BEGIN');
-            for (let index = 0; index < missingRows.length; index++) {
-                const row = missingRows[index];
-                const offset = index * 4;
-                const translated = {
-                    question_id: row.question_id,
-                    question_text: translatedTexts[offset],
-                    option_a: translatedTexts[offset + 1],
-                    option_b: translatedTexts[offset + 2],
-                    option_c: translatedTexts[offset + 3]
-                };
-                await client.query(
-                    `INSERT INTO quiz_question_translations (
-                        question_id, language_code, question_text, option_a, option_b, option_c
-                     )
-                     VALUES ($1, 'en', $2, $3, $4, $5)
-                     ON CONFLICT (question_id, language_code) DO NOTHING`,
-                    [
-                        translated.question_id,
-                        translated.question_text,
-                        translated.option_a,
-                        translated.option_b,
-                        translated.option_c
-                    ]
-                );
-                translationsById.set(String(row.question_id), translated);
-            }
-            await client.query('COMMIT');
-        } catch (error) {
-            await client.query('ROLLBACK');
-            throw error;
-        } finally {
-            client.release();
         }
     }
 

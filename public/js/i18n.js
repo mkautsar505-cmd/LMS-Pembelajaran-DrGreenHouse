@@ -180,8 +180,8 @@ const ENGLISH_TRANSLATIONS = {
     'Kelola Pertanyaan Kuis': 'Manage Quiz Questions',
     'Tambahkan atau hapus pertanyaan untuk test awal, post-test setiap modul, dan kuis pemahaman.':
         'Add or remove questions from each module pre-test and post-test, and the comprehension quiz.',
-    'Tulis soal dalam Bahasa Indonesia. Saat versi Inggris diminta, teks soal dan pilihan dikirim ke Google Cloud Translation dan hasilnya disimpan untuk penggunaan berikutnya.':
-        'Write questions in Indonesian. When the English version is requested, question and option text is sent to Google Cloud Translation and the result is saved for future use.',
+    'Tulis soal dalam Bahasa Indonesia. Saat versi Inggris diminta, teks soal dan pilihan dikirim ke API publik MyMemory. Layanan gratis membatasi penggunaan hingga 5.000 karakter per hari; hasil terjemahan yang berhasil disimpan untuk penggunaan berikutnya.':
+        'Write questions in Indonesian. When the English version is requested, question and option text is sent to the public MyMemory API. Free use is limited to 5,000 characters per day; successful translations are saved for future use.',
     'Pilih kuis': 'Choose a quiz',
     'Tambah pertanyaan': 'Add a Question',
     'Pertanyaan': 'Question',
@@ -202,18 +202,12 @@ const ENGLISH_TRANSLATIONS = {
     'Salah': 'Incorrect',
     'Jawaban Anda:': 'Your answer:',
     'Jawaban benar:': 'Correct answer:',
-    'Terjemahan Inggris belum diaktifkan. Admin perlu mengatur GOOGLE_TRANSLATE_API_KEY di Railway.':
-        'English translation is not enabled. The admin must configure GOOGLE_TRANSLATE_API_KEY in Railway.',
-    'Layanan terjemahan tidak dapat dijangkau. Coba lagi nanti.':
-        'The translation service could not be reached. Please try again later.',
-    'Terjemahan otomatis gagal. Periksa API key dan pengaturan Google Cloud Translation.':
-        'Automatic translation failed. Check the API key and Google Cloud Translation settings.',
-    'Layanan terjemahan mengirim respons yang tidak valid.':
-        'The translation service returned an invalid response.',
-    'Layanan terjemahan mengirim hasil yang tidak lengkap.':
-        'The translation service returned an incomplete result.',
-    'Terjemahan Inggris belum tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.':
-        'English translations are unavailable. Untranslated questions are still displayed in Indonesian.',
+    'Batas harian terjemahan gratis MyMemory telah tercapai. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.':
+        'MyMemory’s free daily translation quota has been reached. Untranslated questions are still displayed in Indonesian.',
+    'Sebagian teks soal melebihi batas 500 byte MyMemory per segmen. Soal tersebut tetap ditampilkan dalam Bahasa Indonesia.':
+        'Some question text exceeds MyMemory’s 500-byte-per-segment limit. Those questions are still displayed in Indonesian.',
+    'Layanan terjemahan gratis MyMemory sedang tidak tersedia. Soal yang belum diterjemahkan tetap ditampilkan dalam Bahasa Indonesia.':
+        'MyMemory’s free translation service is temporarily unavailable. Untranslated questions are still displayed in Indonesian.',
     'Bahasa kuis tidak didukung.': 'The quiz language is not supported.',
     '← Kembali ke Kuis': '← Back to Quiz',
     'Hapus': 'Delete',

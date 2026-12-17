@@ -72,6 +72,28 @@
         // Menangkap parameter ID Modul dari URL (Contoh: module-detail.html?id=2)
         const urlParams = new URLSearchParams(window.location.search);
         const moduleId = parseInt(urlParams.get('id')) || 1;
+        const arcadeSimulations = {
+            1: {
+                title: 'Orientasi dan Navigasi',
+                embedTitle: 'Tambah Data Panen Baru',
+                id: 'QzEr71WwUvq8qHzJjQHF'
+            },
+            2: {
+                title: 'Jadwal Tanam',
+                embedTitle: 'Filter Jadwal Tanam Berdasarkan Status dan Periode di Tampilan Timeline',
+                id: 'ljrwwmi8sAWcbpIWgrlE'
+            },
+            3: {
+                title: 'Log Aktivitas',
+                embedTitle: 'Mencatat Aktivitas Harian di Greenhouse',
+                id: 'GR32cDcarI60UGNpZfh6'
+            },
+            4: {
+                title: 'Biaya Operasional',
+                embedTitle: 'Kelola dan Lacak Pengeluaran Greenhouse Berdasarkan Siklus Tanam',
+                id: 'Doh5t3CJkVONI5npsfTB'
+            }
+        };
 
         function escapeHTML(value) {
             return String(value).replace(/[&<>"']/g, character => ({
@@ -134,91 +156,56 @@
             tagElem.innerText = "Modul 1: Orientasi & Navigasi";
             titleElem.innerText = "Modul 1: Orientasi dan Navigasi Peta Menu";
             descElem.innerText = "Materi Singkat: Petani mempelajari tata letak menu utama Dr. GreenHouse agar tidak keliru dalam menemukan tombol navigasi, panel, dan filter data.";
-            
-            simArea.innerHTML = `
-                <p>Tugas: Temukan dan akses menu <strong>Greenhouse Info</strong> untuk melihat spesifikasi lahan.</p>
-                <button class="action-btn" onclick="triggerSimulation(1, 'success')">[ Klik Tombol: Greenhouse Info ]</button>
-                <button class="action-btn" style="background-color: #d32f2f;" onclick="triggerSimulation(1, 'fail')">[ Tombol Salah: Pengaturan Sistem ]</button>
-            `;
             }
             else if (moduleId === 2) {
             tagElem.innerText = "Modul 2: Jadwal Tanam (Pilot)";
             titleElem.innerText = "Modul 2: Pengelolaan Jadwal Tanam Bergilir";
             descElem.innerText = "Materi Singkat: Mengapa jadwal tanam bergilir penting? Agar kelompok tani tidak panen secara bersamaan yang dapat mengakibatkan kejatuhan harga jual di pasaran.";
-            
-            simArea.innerHTML = `
-                <p>Tugas (Poka-Yoke): Masukkan rencana tanggal mulai semai bibit tanaman:</p>
-                <input type="date" id="sim-date-input" style="padding: 0.5rem; margin-right: 0.5rem; font-size: 1rem;">
-                <button class="action-btn" onclick="validatePokaYoke()">Simpan Tanggal</button>
-            `;
             }
             else if (moduleId === 3) {
             tagElem.innerText = "Modul 3: Log Aktivitas Harian";
             titleElem.innerText = "Modul 3: Pencatatan dan Pemfilteran Log Aktivitas";
             descElem.innerText = "Materi Singkat: Pencatatan pemupukan dan penyiraman secara berkala mempermudah pelacakan riwayat pertumbuhan tanaman di dalam greenhouse.";
-            
-            simArea.innerHTML = `
-                <p>Tugas: Pilih jenis aktivitas harian yang ingin dicatat ke dalam log:</p>
-                <select id="sim-select-log" style="padding: 0.5rem; margin-right: 0.5rem; font-size: 1rem;">
-                    <option value="">-- Pilih Jenis Kegiatan --</option>
-                    <option value="pemupukan">Pemupukan Organik</option>
-                    <option value="penyiraman">Penyiraman Rutin</option>
-                </select>
-                <button class="action-btn" onclick="validateLog()">Kirim Log Aktivitas</button>
-            `;
+            }
+            else if (moduleId === 4) {
+            tagElem.innerText = "Modul 4: Biaya Operasional";
+            titleElem.innerText = "Modul 4: Pengelolaan Biaya Operasional";
+            descElem.innerText = "Materi Singkat: Catat dan lacak pengeluaran greenhouse berdasarkan siklus tanam agar biaya operasional lebih mudah dipantau.";
+            }
+
+            const arcadeSimulation = arcadeSimulations[moduleId];
+            if (arcadeSimulation) {
+                document.getElementById('sim-step-title').innerText = `Praktik: ${arcadeSimulation.title}`;
+                document.getElementById('sim-step-desc').innerText =
+                    'Ikuti demonstrasi interaktif berikut. Setelah selesai, tandai praktikum sebagai selesai untuk menyimpan progres modul.';
+                simArea.innerHTML = `
+                    <div class="arcade-embed-frame">
+                        <iframe
+                            src="https://demo.arcade.software/${arcadeSimulation.id}?embed&embed_mobile=tab&embed_desktop=inline&show_copy_link=true"
+                            title="${arcadeSimulation.embedTitle}"
+                            frameborder="0"
+                            loading="lazy"
+                            allowfullscreen
+                            allow="clipboard-write; autoplay"></iframe>
+                    </div>
+                    <button class="action-btn arcade-complete-button" type="button" onclick="completeArcadeSimulation(${moduleId})">
+                        Saya sudah menyelesaikan praktikum
+                    </button>
+                `;
             }
         }).catch(error => {
             console.error('Modul tidak dapat dimuat:', error.message);
             alert(error.message);
         });
 
-        // Logika Umpan Balik Instan (FR-05) & Poka-Yoke
-        window.triggerSimulation = async function (mod, status) {
-            let fb = document.getElementById('sim-feedback');
-            if (mod === 1) {
-                if (status === 'success') {
-                    try {
-                        await completeModule('m1', window.lmsTargetUserId);
-                        fb.innerHTML = `<div class="feedback success">✔️ Benar! Anda berhasil menemukan titik masuk menu Greenhouse Info dengan tepat.</div>`;
-                    } catch (error) {
-                        console.error('Progres modul tidak dapat disimpan:', error.message);
-                        fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
-                    }
-                } else {
-                    fb.innerHTML = `<div class="feedback error">❌ Kurang tepat. Itu adalah menu pengaturan sistem, bukan informasi greenhouse. Coba lagi!</div>`;
-                }
-            }
-        };
-
-        window.validatePokaYoke = async function () {
-            let val = document.getElementById('sim-date-input').value;
-            let fb = document.getElementById('sim-feedback');
-            if (!val) {
-                fb.innerHTML = `<div class="feedback error">⚠️ Peringatan Poka-Yoke: Kolom tanggal wajib diisi sebelum data disimpan ke dalam sistem!</div>`;
-            } else {
-                try {
-                    await completeModule('m2', window.lmsTargetUserId);
-                    fb.innerHTML = `<div class="feedback success">✔️ Berhasil! Format tanggal valid dan data jadwal tanam sukses diamankan ke dalam simulasi.</div>`;
-                } catch (error) {
-                    console.error('Progres modul tidak dapat disimpan:', error.message);
-                    fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
-                }
-            }
-        };
-
-        window.validateLog = async function () {
-            let val = document.getElementById('sim-select-log').value;
-            let fb = document.getElementById('sim-feedback');
-            if (!val) {
-                fb.innerHTML = `<div class="feedback error">⚠️ Mohon pilih jenis kegiatan terlebih dahulu pada pilihan yang tersedia.</div>`;
-            } else {
-                try {
-                    await completeModule('m3', window.lmsTargetUserId);
-                    fb.innerHTML = `<div class="feedback success">✔️ Data log aktivitas "${escapeHTML(val)}" berhasil direkam oleh sistem simulasi!</div>`;
-                } catch (error) {
-                    console.error('Progres modul tidak dapat disimpan:', error.message);
-                    fb.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
-                }
+        window.completeArcadeSimulation = async function (mod) {
+            const feedback = document.getElementById('sim-feedback');
+            try {
+                await completeModule(`m${mod}`, window.lmsTargetUserId);
+                feedback.innerHTML = '<div class="feedback success">Praktikum selesai. Progres modul berhasil disimpan.</div>';
+            } catch (error) {
+                console.error('Progres praktikum tidak dapat disimpan:', error.message);
+                feedback.innerHTML = `<div class="feedback error">${escapeHTML(error.message)}</div>`;
             }
         };
     </script>
